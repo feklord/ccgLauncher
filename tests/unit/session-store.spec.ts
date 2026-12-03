@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { SessionStore } from '../../src/main/session-store';
 import { SettingsStore } from '../../src/main/settings-store';
 import { fitZoom, parseBounds } from '../../src/shared/session';
+import { moveTab, neighborTab, tabShortcut } from '../../src/shared/tabs';
 
 let dir: string;
 let file: string;
@@ -34,6 +35,47 @@ test('cria, renomeia sem trocar o id, exclui e persiste', () => {
   expect(reloaded.pendingDelete()).toEqual([first.id]);
   reloaded.clearPending([first.id]);
   expect(new SessionStore(file).pendingDelete()).toEqual([]);
+});
+
+test('as abas mudam de ordem, e uma ordem incompleta ou estranha é recusada', () => {
+  const store = new SessionStore(file);
+  const [a, b, c] = ['A', 'B', 'C'].map((name) => store.create('jogo', name).id);
+  expect(moveTab([a!, b!, c!], c!, a!)).toEqual([c, a, b]);
+  expect(moveTab([a!, b!, c!], a!, c!)).toEqual([b, c, a]);
+  expect(store.reorder([c, a, b])).toBe(true);
+  expect(new SessionStore(file).list().map((s) => s.name)).toEqual(['C', 'A', 'B']);
+  for (const bad of [[a, b], [a, a, b], [a, b, 'x'], 'abc', null]) {
+    expect(store.reorder(bad)).toBe(false);
+  }
+});
+
+test('atalhos de aba e escolha da vizinha ao fechar', () => {
+  const key = (value: string, extra = {}) =>
+    tabShortcut({
+      type: 'keyDown',
+      key: value,
+      control: true,
+      alt: false,
+      shift: false,
+      meta: false,
+      ...extra,
+    });
+  expect(key('2')).toEqual({ type: 'select', index: 1 });
+  expect(key('9')).toEqual({ type: 'last' });
+  expect(key('Tab', { shift: true })).toEqual({ type: 'step', delta: -1 });
+  expect(key('W')).toEqual({ type: 'close' });
+  expect(key('w', { control: false })).toBeNull();
+  expect(key('2', { alt: true })).toBeNull();
+  expect(key('c')).toBeNull();
+  expect(key('1', { type: 'keyUp' })).toBeNull();
+  const tabs = [
+    { id: 'a', status: 'ready' },
+    { id: 'b', status: 'ready' },
+    { id: 'c', status: 'closed' },
+  ];
+  expect(neighborTab(tabs, 'a')?.id).toBe('b');
+  expect(neighborTab(tabs, 'b')?.id).toBe('a');
+  expect(neighborTab([tabs[0]!], 'a')).toBeNull();
 });
 
 test('recusa ids que poderiam escapar da pasta de dados', () => {

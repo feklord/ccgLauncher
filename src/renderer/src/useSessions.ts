@@ -50,3 +50,18 @@ export function useSessions(onShow: (sessionId: string) => void): Sessions {
 
   return state;
 }
+
+/** A sessão em destaque: a escolhida, ou na falta dela a primeira aberta. */
+export function activeOf(
+  sessions: SessionState[],
+  activeId: string | null,
+  minimized: ReadonlySet<string>,
+): SessionState | null {
+  const visible = sessions.filter((s) => !minimized.has(s.id));
+  return (
+    visible.find((s) => s.id === activeId) ??
+    visible.find((s) => s.status !== 'closed') ??
+    visible[0] ??
+    null
+  );
+}

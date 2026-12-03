@@ -77,6 +77,21 @@ export class SessionStore {
     });
   }
 
+  /** Nova ordem das abas. Precisa conter exatamente as sessões existentes. */
+  reorder(ids: unknown): boolean {
+    if (!Array.isArray(ids) || ids.length !== this.data.sessions.length) return false;
+    const byId = new Map(this.data.sessions.map((s) => [s.id, s]));
+    const sessions: Session[] = [];
+    for (const id of ids) {
+      const found = byId.get(id as string);
+      if (!found) return false;
+      byId.delete(found.id);
+      sessions.push(found);
+    }
+    this.commit({ ...this.data, sessions });
+    return true;
+  }
+
   remove(id: string): boolean {
     if (!this.get(id)) return false;
     this.commit({

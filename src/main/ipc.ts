@@ -94,6 +94,7 @@ export function registerIpcHandlers(
   handle(IpcChannels.sessionsPlace, (_event, id, bounds, fit) =>
     sessions.place(id, parseBounds(bounds), fit === true),
   );
+  handle(IpcChannels.sessionsReorder, (_event, ids) => sessions.reorder(ids));
   handle(IpcChannels.sessionsSetActive, (_event, id) => sessions.setActive(id));
 
   handle(IpcChannels.settingsGet, () => ({

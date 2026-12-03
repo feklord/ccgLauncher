@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Game } from '../../../shared/library';
 import { GRID_SIZES, type SessionState } from '../../../shared/session';
-import { GameIcon } from '../components/GameIcon';
-import { Icon, IconButton } from '../components/Icon';
+import { IconButton } from '../components/Icon';
 import { OpenGameDialog } from '../components/OpenGameDialog';
 import {
   ClearDialog,
@@ -11,12 +10,12 @@ import {
   RenameDialog,
 } from '../components/SessionDialogs';
 import { SessionPanel } from '../components/SessionPanel';
+import { SessionTabs } from '../components/SessionTabs';
 import { StartCard } from '../components/StartCard';
 import { errorMessage } from '../errors';
-import { statusLabel } from '../status';
 import { useMemory } from '../useMemory';
 import { useChoice, useFlag } from '../usePreference';
-import type { Sessions } from '../useSessions';
+import { activeOf, type Sessions } from '../useSessions';
 
 interface Props {
   data: Sessions;
@@ -25,6 +24,7 @@ interface Props {
   onSelect: (id: string | null) => void;
   minimized: ReadonlySet<string>;
   onMinimize: (id: string) => void;
+  onCloseTab: (id: string) => void;
   /** Barra lateral recolhida para os jogos ocuparem a janela. */
   expanded: boolean;
   onExpand: (expanded: boolean) => void;
@@ -52,11 +52,7 @@ export function SessionsView(props: Props) {
   const openCount = sessions.filter((s) => s.status !== 'closed').length;
   const memory = useMemory(openCount);
   const visible = sessions.filter((s) => !props.minimized.has(s.id));
-  const active =
-    visible.find((s) => s.id === activeId) ??
-    visible.find((s) => s.status !== 'closed') ??
-    visible[0] ??
-    null;
+  const active = activeOf(sessions, activeId, props.minimized);
   const gameOf = (session: SessionState): Game | undefined =>
     games.find((g) => g.id === session.gameId);
 
@@ -105,31 +101,15 @@ export function SessionsView(props: Props) {
 
       {sessions.length > 0 && (
         <div className="topbar">
-          <ul className="tabs" aria-label="Lista de sessões">
-            {sessions.map((session) => {
-              const game = gameOf(session);
-              return (
-                <li key={session.id}>
-                  <button
-                    type="button"
-                    className={[
-                      'tab',
-                      session.id === active?.id ? 'active' : '',
-                      props.minimized.has(session.id) ? 'minimized' : '',
-                    ].join(' ')}
-                    aria-current={session.id === active?.id}
-                    title={`${game?.name ?? ''} — ${statusLabel(session.status)}`}
-                    onClick={() => onSelect(session.id)}
-                  >
-                    <GameIcon name={game?.name ?? '?'} icon={game?.icon ?? null} />
-                    <span>{session.name}</span>
-                    {session.muted && <Icon name="muted" />}
-                    <span className={`dot ${session.status}`} />
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
+          <SessionTabs
+            sessions={sessions}
+            gameOf={gameOf}
+            activeId={active?.id ?? null}
+            minimized={props.minimized}
+            onSelect={onSelect}
+            onClose={props.onCloseTab}
+            onReorder={(ids) => void run(() => window.ccg.sessions.reorder(ids))}
+          />
           <IconButton
             icon="plus"
             label="Adicionar sessão"

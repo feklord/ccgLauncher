@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import type { Game } from '../../shared/library';
+import { neighborTab, type TabShortcut } from '../../shared/tabs';
 import { Dock, type ViewId } from './components/Dock';
 import { useGames } from './useGames';
 import { useFlag } from './usePreference';
-import { useSessions } from './useSessions';
+import { activeOf, useSessions } from './useSessions';
+import { useShortcuts } from './useShortcuts';
 import { useUpdates } from './useUpdates';
 import { LibraryView } from './views/LibraryView';
 import { SessionsView } from './views/SessionsView';
@@ -41,6 +43,34 @@ export function App() {
 
   // Só vale na tela de sessões: as outras sempre mostram a barra.
   const wide = expanded && view === 'sessions' && sessions.sessions.length > 0;
+
+  /** Desliga a sessão (o login fica salvo) e, se era a atual, passa para a vizinha. */
+  function closeTab(id: string) {
+    if (activeOf(sessions.sessions, activeSession, minimized)?.id === id) {
+      select(neighborTab(sessions.sessions, id)?.id ?? null);
+    }
+    void window.ccg.sessions.close(id).catch((error: unknown) => console.error(error));
+  }
+
+  function shortcut(pressed: TabShortcut) {
+    const list = sessions.sessions;
+    // Com um diálogo aberto, o teclado é dele.
+    if (list.length === 0 || document.querySelector('dialog[open]')) return;
+    const current = activeOf(list, activeSession, minimized);
+    if (pressed.type === 'close') {
+      if (view === 'sessions' && current && current.status !== 'closed') closeTab(current.id);
+      return;
+    }
+    const at = list.findIndex((s) => s.id === current?.id);
+    const target =
+      pressed.type === 'select'
+        ? list[pressed.index]
+        : pressed.type === 'last'
+          ? list.at(-1)
+          : list[(at + pressed.delta + list.length) % list.length];
+    if (target) showSession(target.id);
+  }
+  useShortcuts(shortcut);
 
   function addGame() {
     setAddingGame(true);
@@ -95,6 +125,7 @@ export function App() {
               onSelect={select}
               minimized={minimized}
               onMinimize={minimize}
+              onCloseTab={closeTab}
               expanded={wide}
               onExpand={setExpanded}
               newSessionFor={newSessionFor}

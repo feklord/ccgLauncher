@@ -12,7 +12,9 @@ import { isAppUrl, isSafeExternalUrl } from './security';
 import { SessionManager } from './session-manager';
 import { SessionStore } from './session-store';
 import { SettingsStore } from './settings-store';
+import { watchShortcuts } from './shortcuts';
 import { DEFAULT_SETTINGS } from '../shared/settings';
+import type { TabShortcut } from '../shared/tabs';
 import { createTray } from './tray';
 import { createUpdates, type Updates } from './updates';
 
@@ -31,10 +33,18 @@ function showMainWindow(): void {
   mainWindow.focus();
 }
 
+function sendShortcut(shortcut: TabShortcut): void {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  // A aba que tinha o teclado pode sair da tela: o foco volta para a interface.
+  mainWindow.webContents.focus();
+  mainWindow.webContents.send(IpcChannels.sessionsShortcut, shortcut);
+}
+
 function openMainWindow(manager: SessionManager, settings: SettingsStore): void {
   const win = createMainWindow();
   mainWindow = win;
   manager.attach(win);
+  watchShortcuts(win.webContents, sendShortcut);
   win.on('close', (event) => {
     // Sem bandeja não há como reabrir: nesse caso fecha de verdade.
     if (!quitting && tray && !settings.get().closeChosen) {
@@ -200,6 +210,7 @@ if (!app.requestSingleInstanceLock()) {
         },
         autoRecover: () => preferences.get().autoRecover,
         log,
+        watchKeys: (contents) => watchShortcuts(contents, sendShortcut),
         iconFound: (gameId, ses, urls) => {
           void faviconFrom(ses, urls)
             .then((icon) => {

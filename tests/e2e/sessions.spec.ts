@@ -643,6 +643,52 @@ test('uma versão nova aparece na barra e leva ao botão de atualizar', async ()
   await expect(win.getByRole('button', { name: 'Reiniciar e atualizar' })).toBeVisible();
 });
 
+const tabList = () => win.getByRole('list', { name: 'Lista de sessões' });
+const tabNames = () => tabList().locator('.tab > span:not([class])').allInnerTexts();
+const current = () => tabList().locator('.tab[aria-current="true"]');
+
+test('o × da aba fecha a sessão sem excluir, e arrastar muda a ordem de forma permanente', async () => {
+  await addGame();
+  await newSession('Um');
+  await newSession('Dois');
+  await win.getByRole('button', { name: 'Fechar aba Dois' }).click();
+  await expectStatuses(['ready', 'closed']);
+  await expect(current()).toContainText('Um');
+  await expect(win.getByRole('button', { name: 'Fechar aba Dois' })).toHaveCount(0);
+
+  await tabList().locator('li').nth(1).dragTo(tabList().locator('li').nth(0));
+  await expect.poll(tabNames).toEqual(['Dois', 'Um']);
+  await restart();
+  await win.getByRole('button', { name: 'Sessões' }).click();
+  await expect.poll(tabNames).toEqual(['Dois', 'Um']);
+});
+
+test('os atalhos de aba funcionam mesmo com o teclado dentro do jogo', async () => {
+  await addGame();
+  await newSession('Um');
+  await newSession('Dois');
+  const game = await idOf('Dois');
+  // Tecla de verdade, entregue à página do jogo.
+  const press = (keyCode: string) =>
+    app.evaluate(
+      ({ webContents }, [id, code]) => {
+        const target = webContents
+          .getAllWebContents()
+          .find((wc) => wc.session.storagePath?.endsWith(`session-${id}`))!;
+        target.sendInputEvent({ type: 'keyDown', keyCode: code!, modifiers: ['control'] });
+      },
+      [game, keyCode],
+    );
+  await expect(current()).toContainText('Dois');
+  await press('1');
+  await expect(current()).toContainText('Um');
+  await press('Tab');
+  await expect(current()).toContainText('Dois');
+  await press('W');
+  await expectStatuses(['ready', 'closed']);
+  await expect(current()).toContainText('Um');
+});
+
 test('o X pergunta só na primeira vez', async () => {
   await closeWindow();
   await expect.poll(windowVisible).toBe(false);

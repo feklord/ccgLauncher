@@ -9,6 +9,7 @@ O ccgLauncher abre jogos idle e de navegador em um só app, com várias contas a
 - [Conhecendo a tela](#conhecendo-a-tela)
 - [Biblioteca de jogos](#biblioteca-de-jogos)
 - [Sessões](#sessões)
+- [Abas e atalhos](#abas-e-atalhos)
 - [Botões de cada sessão](#botões-de-cada-sessão)
 - [Botões do topo](#botões-do-topo)
 - [Fechar, bandeja e notificações](#fechar-bandeja-e-notificações)
@@ -83,6 +84,25 @@ várias contas do mesmo jogo.
 - Sessões abertas continuam rodando enquanto o app estiver aberto, mesmo fora da tela.
 - A grade mostra 2, 4, 6 ou 9 sessões por tela. Clique numa aba para ir à página dela.
 - **Fechar** libera memória e mantém o login. **Excluir** apaga a sessão e os dados dela.
+
+## Abas e atalhos
+
+Disponível a partir da versão 0.7.0.
+
+- **Fechar:** o **×** da aba (ou o botão do meio do mouse) desliga a sessão e libera memória. O login
+  continua salvo e a aba fica apagada: clique nela e em **Abrir sessão** para voltar. Fechar não é
+  excluir.
+- **Reordenar:** arraste uma aba até o lugar de outra. A ordem é lembrada e vale também para a grade.
+
+| Atalho                                  | O que faz                      |
+| --------------------------------------- | ------------------------------ |
+| **Ctrl + 1** a **Ctrl + 8**             | Vai para a aba daquela posição |
+| **Ctrl + 9**                            | Vai para a última aba          |
+| **Ctrl + Tab** / **Ctrl + Shift + Tab** | Próxima aba / aba anterior     |
+| **Ctrl + W**                            | Fecha a sessão atual           |
+
+Os atalhos funcionam mesmo quando você está digitando dentro do jogo, e por isso essas combinações não
+chegam a ele. Depois de usar um atalho, clique no jogo antes de usar outras teclas nele.
 
 ## Botões de cada sessão
 

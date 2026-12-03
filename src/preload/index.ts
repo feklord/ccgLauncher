@@ -51,6 +51,13 @@ const api: CcgApi = {
     setMuted: (id, muted) => ipcRenderer.invoke(IpcChannels.sessionsSetMuted, id, muted),
     zoom: (id, step) => ipcRenderer.invoke(IpcChannels.sessionsZoom, id, step),
     clearData: (id, what) => ipcRenderer.invoke(IpcChannels.sessionsClearData, id, what),
+    reorder: (ids) => ipcRenderer.invoke(IpcChannels.sessionsReorder, ids),
+    onShortcut: (listener) => {
+      const handler = (_event: unknown, shortcut: Parameters<typeof listener>[0]) =>
+        listener(shortcut);
+      ipcRenderer.on(IpcChannels.sessionsShortcut, handler);
+      return () => void ipcRenderer.removeListener(IpcChannels.sessionsShortcut, handler);
+    },
     setActive: (id) => ipcRenderer.invoke(IpcChannels.sessionsSetActive, id),
     onReveal: (listener) => {
       const handler = (_event: unknown, sessionId: string) => listener(sessionId);

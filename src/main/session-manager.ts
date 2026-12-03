@@ -3,6 +3,7 @@ import {
   session as electronSession,
   WebContentsView,
   type BrowserWindow,
+  type WebContents,
   type Session,
 } from 'electron';
 import { rmSync } from 'node:fs';
@@ -48,6 +49,8 @@ export interface ManagerOptions {
   onChange: (sessions: SessionState[]) => void;
   autoRecover: () => boolean;
   log: Log;
+  /** Captura os atalhos do app digitados dentro de um jogo. */
+  watchKeys: (contents: WebContents) => void;
   /** A página de um jogo sem ícone anunciou o dela. */
   iconFound: (gameId: string, ses: Session, urls: string[]) => void;
   /** Uma sessão parou e não vai se recuperar sozinha. */
@@ -301,6 +304,10 @@ export class SessionManager {
     entry.view.webContents.setZoomFactor(entry.zoom);
   }
 
+  reorder(ids: unknown): void {
+    if (this.store.reorder(ids)) this.emit();
+  }
+
   /** Lembra a sessão selecionada, para a próxima abertura do app. */
   setActive(id: unknown): void {
     if (typeof id === 'string' && this.open.has(id)) this.store.setLastActive(id);
@@ -407,6 +414,7 @@ export class SessionManager {
 
   private watch(id: string, entry: OpenSession): void {
     const contents = entry.view.webContents;
+    this.options.watchKeys(contents);
 
     contents.on('did-start-navigation', (details) => {
       if (!details.isMainFrame || details.isSameDocument) return;

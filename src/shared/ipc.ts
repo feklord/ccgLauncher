@@ -3,6 +3,7 @@
  * Só tipos e constantes: nada aqui pode depender de Node ou do DOM.
  */
 import type { UpdateState } from './update';
+import type { TabShortcut } from './tabs';
 import type { FieldErrors, Game, GameInput } from './library';
 import type { ClearTarget, MemoryUsage, SessionState, ViewBounds, ZoomStep } from './session';
 import type { CloseAction, MemoryMode, RestoreMode, Settings } from './settings';
@@ -24,6 +25,9 @@ export const IpcChannels = {
   sessionsRename: 'sessions:rename',
   sessionsDelete: 'sessions:delete',
   sessionsPlace: 'sessions:place',
+  sessionsReorder: 'sessions:reorder',
+  /** main -> UI: atalho de aba digitado. */
+  sessionsShortcut: 'sessions:shortcut',
   sessionsSetActive: 'sessions:set-active',
   settingsGet: 'settings:get',
   settingsSetRestore: 'settings:set-restore',
@@ -135,6 +139,10 @@ export interface CcgApi {
     setMuted(id: string, muted: boolean): Promise<void>;
     /** Apaga o cache ou todos os dados de navegação da sessão. */
     clearData(id: string, what: ClearTarget): Promise<void>;
+    /** Nova ordem das abas. */
+    reorder(ids: string[]): Promise<void>;
+    /** Atalho de aba digitado na interface ou num jogo. Devolve a função que cancela. */
+    onShortcut(listener: (shortcut: TabShortcut) => void): () => void;
     /** Informa qual sessão está selecionada. */
     setActive(id: string): Promise<void>;
     /** Devolve a função que cancela a inscrição. */
