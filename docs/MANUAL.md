@@ -1,6 +1,6 @@
 # Manual do ccgLauncher
 
-Vale para a versão **0.7.0**.
+Vale para a versão **0.7.1**.
 
 O ccgLauncher abre jogos idle e de navegador em um só app, com várias contas ao mesmo tempo.
 
@@ -27,7 +27,7 @@ Baixe em [Releases](https://github.com/feklord/ccgLauncher/releases/latest) e si
 
 A partir da versão 0.6.0:
 
-- **Windows e AppImage:** o app procura versões novas ao abrir e a cada 4 horas, e baixa sozinho.
+- **Windows e AppImage:** o app procura versões novas ao abrir e a cada 30 minutos (4 horas na 0.7.0 e anteriores), mesmo na bandeja, e baixa sozinho.
   Quando está pronta, aparece o botão verde **Atualizar** (na 0.7.0 ele fica na barra da esquerda; nas
   seguintes, no topo, ao lado dos botões da janela). Nas versões com o botão no topo, um clique já
   reinicia e atualiza. Se não clicar, ela é instalada quando você sair do app pela bandeja

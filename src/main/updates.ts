@@ -4,7 +4,7 @@ import { isNewer, RELEASES_URL, updateMode, type UpdateState } from '../shared/u
 
 const LATEST_API = 'https://api.github.com/repos/feklord/ccgLauncher/releases/latest';
 const FIRST_CHECK_MS = 10_000;
-const CHECK_EVERY_MS = 4 * 60 * 60 * 1000;
+const CHECK_EVERY_MS = 30 * 60 * 1000;
 
 interface Options {
   log: (message: string) => void;
