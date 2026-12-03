@@ -1,37 +1,58 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState } from 'react';
 import type { Game } from '../../../shared/library';
-import { SESSION_NAME_MAX, type SessionState } from '../../../shared/session';
-import { GameArea } from '../components/GameArea';
+import { GRID_SIZE, type SessionState } from '../../../shared/session';
 import { GameIcon } from '../components/GameIcon';
-import { Modal } from '../components/Modal';
+import { Icon, IconButton } from '../components/Icon';
+import { OpenGameDialog } from '../components/OpenGameDialog';
+import { DeleteDialog, PickGameDialog, RenameDialog } from '../components/SessionDialogs';
+import { SessionPanel } from '../components/SessionPanel';
 import { errorMessage } from '../errors';
 import { statusLabel } from '../status';
-import type { Sessions } from '../useSessions';
 import { useGames } from '../useGames';
+import { useMemory } from '../useMemory';
+import { useFlag } from '../usePreference';
+import type { Sessions } from '../useSessions';
 
 interface Props {
   data: Sessions;
   activeId: string | null;
   onSelect: (id: string | null) => void;
-  /** Painéis recolhidos para o jogo ocupar a janela. */
+  /** Menu lateral recolhido para os jogos ocuparem a janela. */
   expanded: boolean;
   onExpand: (expanded: boolean) => void;
 }
 
-type Dialog = 'rename' | 'delete' | null;
+type Dialog =
+  { type: 'rename' | 'delete'; id: string } | { type: 'pick' } | { type: 'new'; game: Game } | null;
 
 export function SessionsView({ data, activeId, onSelect, expanded, onExpand }: Props) {
   const { games } = useGames();
+  const [single, setSingle] = useFlag('ui.single-session');
   const [dialog, setDialog] = useState<Dialog>(null);
   const [failure, setFailure] = useState<string | null>(null);
 
+  const { sessions } = data;
+  const openCount = sessions.filter((s) => s.status !== 'closed').length;
+  const memory = useMemory(openCount);
   const active =
-    data.sessions.find((s) => s.id === activeId) ??
-    data.sessions.find((s) => s.status !== 'closed') ??
+    sessions.find((s) => s.id === activeId) ??
+    sessions.find((s) => s.status !== 'closed') ??
+    sessions[0] ??
     null;
   const gameOf = (session: SessionState): Game | undefined =>
     games.find((g) => g.id === session.gameId);
-  const openCount = data.sessions.filter((s) => s.status !== 'closed').length;
+
+  // Na grade entram as sessões abertas (e a selecionada), de quatro em quatro.
+  const candidates = sessions.filter((s) => s.status !== 'closed' || s.id === active?.id);
+  const index = candidates.findIndex((s) => s.id === active?.id);
+  const start = Math.floor(Math.max(index, 0) / GRID_SIZE) * GRID_SIZE;
+  const panels = single ? (active ? [active] : []) : candidates.slice(start, start + GRID_SIZE);
+  const inGrid = panels.length > 1;
+
+  const activeOpenId = active && active.status !== 'closed' ? active.id : null;
+  useEffect(() => {
+    if (activeOpenId) void window.ccg.sessions.setActive(activeOpenId);
+  }, [activeOpenId]);
 
   async function run(action: () => Promise<unknown>) {
     setFailure(null);
@@ -43,16 +64,24 @@ export function SessionsView({ data, activeId, onSelect, expanded, onExpand }: P
     }
   }
 
-  const select = (session: SessionState) => onSelect(session.id);
-  const reopen = (session: SessionState) => void run(() => window.ccg.sessions.open(session.id));
+  const reloadAll = () =>
+    void run(() =>
+      Promise.all(
+        sessions.filter((s) => s.status !== 'closed').map((s) => window.ccg.sessions.reload(s.id)),
+      ),
+    );
+
+  const target = dialog && 'id' in dialog ? sessions.find((s) => s.id === dialog.id) : undefined;
+  const closeDialog = () => setDialog(null);
 
   return (
     <section className="sessions">
       <header className="view-header">
         <h1>Sessões</h1>
-        {data.sessions.length > 0 && (
+        {sessions.length > 0 && (
           <span className="muted">
-            {openCount} aberta(s) de {data.sessions.length}
+            {openCount} aberta(s) de {sessions.length}
+            {memory && <span data-testid="memory-total"> · app usando {memory.totalMb} MB</span>}
           </span>
         )}
       </header>
@@ -68,218 +97,127 @@ export function SessionsView({ data, activeId, onSelect, expanded, onExpand }: P
         </p>
       )}
 
-      {data.sessions.length === 0 ? (
+      {sessions.length === 0 ? (
         <div className="empty-state">
           <p>Nenhuma sessão ainda.</p>
           <p className="muted">Abra um jogo pela Biblioteca para criar a primeira.</p>
         </div>
       ) : (
-        <div className="sessions-layout">
-          <ul className="session-list" aria-label="Lista de sessões">
-            {data.sessions.map((session) => {
-              const game = gameOf(session);
-              return (
-                <li key={session.id}>
-                  <button
-                    type="button"
-                    className={session.id === active?.id ? 'session-item active' : 'session-item'}
-                    aria-current={session.id === active?.id}
-                    onClick={() => select(session)}
-                  >
-                    <GameIcon name={game?.name ?? '?'} icon={game?.icon ?? null} />
-                    <span className="game-text">
-                      <strong>{session.name}</strong>
-                      <span className="muted">{game?.name}</span>
-                    </span>
-                    <span className={`dot ${session.status}`} title={statusLabel(session.status)} />
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-
-          {active ? (
-            <div className="session-panel">
-              <div className="session-toolbar">
-                {expanded ? (
-                  // Com a lista escondida, a troca de sessão acontece aqui.
-                  <select
-                    aria-label="Trocar de sessão"
-                    value={active.id}
-                    onChange={(e) => onSelect(e.target.value)}
-                  >
-                    {data.sessions.map((session) => (
-                      <option key={session.id} value={session.id}>
-                        {session.name} — {gameOf(session)?.name}
-                      </option>
-                    ))}
-                  </select>
-                ) : (
-                  <strong>{active.name}</strong>
-                )}
-                <span className="muted" role="status">
-                  {statusLabel(active.status)}
-                </span>
-                <span className="spacer" />
-                <button
-                  type="button"
-                  className="button"
-                  aria-pressed={expanded}
-                  onClick={() => {
-                    onSelect(active.id);
-                    onExpand(!expanded);
-                  }}
-                >
-                  {expanded ? 'Mostrar menu' : 'Expandir jogo'}
-                </button>
-                {active.status !== 'closed' && (
-                  <>
+        <>
+          <div className="tabbar">
+            <ul className="tabs" aria-label="Lista de sessões">
+              {sessions.map((session) => {
+                const game = gameOf(session);
+                return (
+                  <li key={session.id}>
                     <button
                       type="button"
-                      className="button ghost"
-                      onClick={() => void run(() => window.ccg.sessions.reload(active.id))}
+                      className={session.id === active?.id ? 'tab active' : 'tab'}
+                      aria-current={session.id === active?.id}
+                      title={`${game?.name ?? ''} — ${statusLabel(session.status)}`}
+                      onClick={() => onSelect(session.id)}
                     >
-                      Recarregar
+                      <span className={`dot ${session.status}`} />
+                      <GameIcon name={game?.name ?? '?'} icon={game?.icon ?? null} />
+                      <span>{session.name}</span>
                     </button>
-                    <button
-                      type="button"
-                      className="button ghost"
-                      title="Libera memória e mantém o login"
-                      onClick={() => {
-                        onSelect(active.id);
-                        void run(() => window.ccg.sessions.close(active.id));
-                      }}
-                    >
-                      Fechar
-                    </button>
-                  </>
-                )}
-                <button type="button" className="button ghost" onClick={() => setDialog('rename')}>
-                  Renomear
-                </button>
-                <button
-                  type="button"
-                  className="button ghost danger"
-                  onClick={() => setDialog('delete')}
-                >
-                  Excluir
-                </button>
-              </div>
-
-              {/* A página do jogo cobre o HTML: ela só aparece sem diálogos nem erros. */}
-              {(active.status === 'ready' || active.status === 'loading') && dialog === null ? (
-                <GameArea sessionId={active.id} />
-              ) : (
-                <div className="game-area placeholder">
-                  {active.status === 'closed' && (
-                    <>
-                      <p>Sessão fechada. O login continua salvo.</p>
-                      <button
-                        type="button"
-                        className="button primary"
-                        onClick={() => reopen(active)}
-                      >
-                        Abrir sessão
-                      </button>
-                    </>
-                  )}
-                  {(active.status === 'error' || active.status === 'crashed') && (
-                    <>
-                      <p className="error" role="alert">
-                        {active.error}
-                      </p>
-                      <button
-                        type="button"
-                        className="button primary"
-                        onClick={() => void run(() => window.ccg.sessions.reload(active.id))}
-                      >
-                        Tentar novamente
-                      </button>
-                    </>
-                  )}
-                </div>
-              )}
-            </div>
-          ) : (
-            <div className="game-area placeholder">
-              <p className="muted">Selecione uma sessão.</p>
-            </div>
-          )}
-        </div>
-      )}
-
-      {active && dialog === 'rename' && (
-        <RenameDialog session={active} onClose={() => setDialog(null)} />
-      )}
-      {active && dialog === 'delete' && (
-        <Modal title="Excluir sessão" onClose={() => setDialog(null)}>
-          <p>
-            Excluir <strong>{active.name}</strong>? O login e todos os dados salvos desta sessão
-            serão apagados. Isso não pode ser desfeito.
-          </p>
-          <div className="actions">
+                  </li>
+                );
+              })}
+            </ul>
+            <IconButton
+              icon="plus"
+              label="Adicionar sessão"
+              onClick={() => setDialog({ type: 'pick' })}
+            />
+            <span className="spacer" />
             <button
               type="button"
               className="button ghost"
-              autoFocus
-              onClick={() => setDialog(null)}
+              aria-pressed={!single}
+              onClick={() => setSingle(!single)}
             >
-              Cancelar
+              <Icon name={single ? 'grid' : 'maximize'} />
+              {single ? 'Ver em grade' : 'Ver uma'}
+            </button>
+            <button type="button" className="button ghost" onClick={reloadAll}>
+              <Icon name="reload" />
+              Recarregar todas
             </button>
             <button
               type="button"
-              className="button danger"
+              className="button"
+              aria-pressed={expanded}
               onClick={() => {
-                setDialog(null);
-                onSelect(null);
-                void run(() => window.ccg.sessions.delete(active.id));
+                if (active) onSelect(active.id);
+                onExpand(!expanded);
               }}
             >
-              Excluir sessão
+              {expanded ? 'Mostrar menu' : 'Expandir jogo'}
             </button>
           </div>
-        </Modal>
+
+          <div className={`panels count-${panels.length}`}>
+            {panels.map((session) => (
+              <SessionPanel
+                key={session.id}
+                session={session}
+                game={gameOf(session)}
+                active={session.id === active?.id}
+                memoryMb={memory?.sessions[session.id]}
+                inGrid={inGrid}
+                covered={dialog !== null}
+                onSelect={() => onSelect(session.id)}
+                onToggleLayout={() => {
+                  onSelect(session.id);
+                  setSingle(inGrid);
+                }}
+                onReload={() => void run(() => window.ccg.sessions.reload(session.id))}
+                onOpen={() => void run(() => window.ccg.sessions.open(session.id))}
+                onClose={() => {
+                  onSelect(session.id);
+                  void run(() => window.ccg.sessions.close(session.id));
+                }}
+                onRename={() => setDialog({ type: 'rename', id: session.id })}
+                onDelete={() => setDialog({ type: 'delete', id: session.id })}
+              />
+            ))}
+          </div>
+        </>
+      )}
+
+      {dialog?.type === 'rename' && target && (
+        <RenameDialog session={target} onClose={closeDialog} />
+      )}
+      {dialog?.type === 'delete' && target && (
+        <DeleteDialog
+          session={target}
+          onClose={closeDialog}
+          onConfirm={() => {
+            closeDialog();
+            onSelect(null);
+            void run(() => window.ccg.sessions.delete(target.id));
+          }}
+        />
+      )}
+      {dialog?.type === 'pick' && (
+        <PickGameDialog
+          games={games}
+          onClose={closeDialog}
+          onPick={(game) => setDialog({ type: 'new', game })}
+        />
+      )}
+      {dialog?.type === 'new' && (
+        <OpenGameDialog
+          game={dialog.game}
+          sessions={sessions.filter((s) => s.gameId === dialog.game.id)}
+          onClose={closeDialog}
+          onOpened={(id) => {
+            closeDialog();
+            onSelect(id);
+          }}
+        />
       )}
     </section>
-  );
-}
-
-function RenameDialog({ session, onClose }: { session: SessionState; onClose: () => void }) {
-  const [name, setName] = useState(session.name);
-  const [failure, setFailure] = useState<string | null>(null);
-
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    try {
-      await window.ccg.sessions.rename(session.id, name);
-      onClose();
-    } catch (error) {
-      setFailure(errorMessage(error));
-    }
-  }
-
-  return (
-    <Modal title="Renomear sessão" onClose={onClose}>
-      <form onSubmit={(event) => void submit(event)}>
-        <label>
-          Nome da sessão
-          <input
-            autoFocus
-            value={name}
-            maxLength={SESSION_NAME_MAX}
-            onChange={(e) => setName(e.target.value)}
-          />
-        </label>
-        {failure && <p className="error">{failure}</p>}
-        <div className="actions">
-          <button type="button" className="button ghost" onClick={onClose}>
-            Cancelar
-          </button>
-          <button type="submit" className="button primary" disabled={!name.trim()}>
-            Salvar
-          </button>
-        </div>
-      </form>
-    </Modal>
   );
 }

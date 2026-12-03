@@ -31,7 +31,7 @@ test('a ponte do preload funciona via IPC', async () => {
   await win.getByRole('button', { name: 'Configurações' }).click();
   const info = win.getByTestId('app-info');
   await expect(info).toBeVisible();
-  await expect(info).toContainText('0.1.0');
+  await expect(info).toContainText('0.2.0');
 });
 
 test('o renderer não tem acesso ao Node', async () => {
@@ -47,7 +47,14 @@ test('o renderer não tem acesso ao Node', async () => {
   });
   expect(exposed.require).toBe('undefined');
   expect(exposed.process).toBe('undefined');
-  expect(exposed.apiKeys).toEqual(['getAppInfo', 'library', 'settings', 'sessions']);
+  expect(exposed.apiKeys).toEqual([
+    'getAppInfo',
+    'quit',
+    'openLogs',
+    'library',
+    'settings',
+    'sessions',
+  ]);
 });
 
 test('a janela privilegiada bloqueia popups', async () => {

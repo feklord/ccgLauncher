@@ -5,6 +5,8 @@ import { IpcChannels, type CcgApi } from '../shared/ipc';
 // diretamente nem funções genéricas (invoke(canal, ...)).
 const api: CcgApi = {
   getAppInfo: () => ipcRenderer.invoke(IpcChannels.getAppInfo),
+  quit: () => ipcRenderer.invoke(IpcChannels.quit),
+  openLogs: () => ipcRenderer.invoke(IpcChannels.openLogs),
   library: {
     list: () => ipcRenderer.invoke(IpcChannels.libraryList),
     add: (input) => ipcRenderer.invoke(IpcChannels.libraryAdd, input),
@@ -15,6 +17,8 @@ const api: CcgApi = {
   settings: {
     get: () => ipcRenderer.invoke(IpcChannels.settingsGet),
     setRestore: (mode) => ipcRenderer.invoke(IpcChannels.settingsSetRestore, mode),
+    setAutoRecover: (value) => ipcRenderer.invoke(IpcChannels.settingsSetAutoRecover, value),
+    setCloseAction: (action) => ipcRenderer.invoke(IpcChannels.settingsSetCloseAction, action),
   },
   sessions: {
     list: () => ipcRenderer.invoke(IpcChannels.sessionsList),
@@ -24,7 +28,14 @@ const api: CcgApi = {
     reload: (id) => ipcRenderer.invoke(IpcChannels.sessionsReload, id),
     rename: (id, name) => ipcRenderer.invoke(IpcChannels.sessionsRename, id, name),
     delete: (id) => ipcRenderer.invoke(IpcChannels.sessionsDelete, id),
-    setVisible: (id, bounds) => ipcRenderer.invoke(IpcChannels.sessionsSetVisible, id, bounds),
+    place: (id, bounds, fit) => ipcRenderer.invoke(IpcChannels.sessionsPlace, id, bounds, fit),
+    memory: () => ipcRenderer.invoke(IpcChannels.sessionsMemory),
+    setActive: (id) => ipcRenderer.invoke(IpcChannels.sessionsSetActive, id),
+    onReveal: (listener) => {
+      const handler = (_event: unknown, sessionId: string) => listener(sessionId);
+      ipcRenderer.on(IpcChannels.sessionsReveal, handler);
+      return () => void ipcRenderer.removeListener(IpcChannels.sessionsReveal, handler);
+    },
     onChanged: (listener) => {
       // O objeto de evento do Electron nunca chega ao renderer.
       const handler = (_event: unknown, sessions: Parameters<typeof listener>[0]) =>

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import logo from '../../../resources/icon.png';
 import { useFlag } from './usePreference';
 import { useSessions } from './useSessions';
 import { LibraryView } from './views/LibraryView';
@@ -17,7 +18,7 @@ export function App() {
   const [view, setView] = useState<ViewId>('library');
   const [activeSession, setActiveSession] = useState<string | null>(null);
   const [expanded, setExpanded] = useFlag('ui.expanded-game');
-  // Se o app reabriu sessões ao iniciar, já mostra a última usada.
+  // Mostra a sessão reaberta ao iniciar ou a de uma notificação clicada.
   const sessions = useSessions((id) => {
     setActiveSession(id);
     setView('sessions');
@@ -30,10 +31,11 @@ export function App() {
     <div className={wide ? 'shell wide' : 'shell'}>
       <aside className="sidebar">
         <div className="brand">
-          <span className="brand-mark" aria-hidden>
-            ◆
+          <img src={logo} alt="" />
+          <span>
+            ccgLauncher
+            <small>Crazy Cow Gaming</small>
           </span>
-          ccgLauncher
         </div>
         <nav aria-label="Navegação principal">
           {NAV.map((item) => (

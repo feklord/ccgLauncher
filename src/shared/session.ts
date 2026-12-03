@@ -19,6 +19,12 @@ export interface SessionState extends Session {
   error: string | null;
 }
 
+/** Memória aproximada, em MB. */
+export interface MemoryUsage {
+  sessions: Record<string, number>;
+  totalMb: number;
+}
+
 /** Retângulo da área de jogo, em pixels CSS da janela principal. */
 export interface ViewBounds {
   x: number;
@@ -50,4 +56,18 @@ export function parseBounds(raw: unknown): ViewBounds | null {
   }
   const [x, y, width, height] = values as number[];
   return { x: x!, y: y!, width: width!, height: height! };
+}
+
+/** Quantas sessões cabem na grade ao mesmo tempo. */
+export const GRID_SIZE = 4;
+
+/** Tamanho em que o jogo é desenhado sem reduzir quando está na grade. */
+const FIT_WIDTH = 1200;
+const FIT_HEIGHT = 700;
+const MIN_ZOOM = 0.45;
+
+/** Reduz a página para o jogo caber num painel pequeno; nunca amplia. */
+export function fitZoom(bounds: ViewBounds): number {
+  const zoom = Math.min(1, bounds.width / FIT_WIDTH, bounds.height / FIT_HEIGHT);
+  return Math.round(Math.max(MIN_ZOOM, zoom) * 100) / 100;
 }

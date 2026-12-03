@@ -14,6 +14,8 @@ export interface Game {
   url: string;
   /** data:image/png;base64,... ou null para usar a inicial do nome. */
   icon: string | null;
+  /** O jogo pode mostrar notificações, e o app avisa se uma sessão dele parar. */
+  notifications: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -23,11 +25,14 @@ export interface GameInput {
   name: string;
   url: string;
   icon: string | null;
+  /** Ausente = ligado. */
+  notifications?: boolean;
 }
 
 export type FieldErrors = Partial<Record<keyof GameInput, string>>;
 
-export type Validation = { ok: true; value: GameInput } | { ok: false; errors: FieldErrors };
+export type Validation =
+  { ok: true; value: Required<GameInput> } | { ok: false; errors: FieldErrors };
 
 export type UrlCheck = { ok: true; url: string; insecure: boolean } | { ok: false; error: string };
 
@@ -87,5 +92,6 @@ export function validateGameInput(input: unknown): Validation {
   if (icon !== null && !isValidIcon(icon)) errors.icon = 'Ícone inválido.';
 
   if (Object.keys(errors).length > 0 || !url.ok) return { ok: false, errors };
-  return { ok: true, value: { name, url: url.url, icon: icon as string | null } };
+  const notifications = data['notifications'] !== false;
+  return { ok: true, value: { name, url: url.url, icon: icon as string | null, notifications } };
 }

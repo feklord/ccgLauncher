@@ -3,7 +3,8 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { SessionStore } from '../../src/main/session-store';
-import { parseBounds } from '../../src/shared/session';
+import { SettingsStore } from '../../src/main/settings-store';
+import { fitZoom, parseBounds } from '../../src/shared/session';
 
 let dir: string;
 let file: string;
@@ -65,4 +66,26 @@ test('lê arquivos antigos, sem o registro de sessões abertas', () => {
   reloaded.remove(id);
   expect(reloaded.openIds()).toEqual([]);
   expect(reloaded.lastActive()).toBeNull();
+});
+
+test('configurações antigas ganham o padrão da bandeja e valores estranhos são ignorados', () => {
+  const settingsFile = join(dir, 'settings.json');
+  writeFileSync(settingsFile, JSON.stringify({ version: 1, restore: 'none' }));
+  const store = new SettingsStore(settingsFile);
+  expect(store.get()).toEqual({ restore: 'none', closeAction: 'tray', autoRecover: true });
+  expect(store.setCloseAction('explodir').closeAction).toBe('tray');
+  store.setCloseAction('quit');
+  store.setAutoRecover('nao');
+  store.setAutoRecover(false);
+  expect(new SettingsStore(settingsFile).get()).toEqual({
+    restore: 'none',
+    closeAction: 'quit',
+    autoRecover: false,
+  });
+});
+
+test('o zoom da grade reduz o jogo sem ampliar nem sumir', () => {
+  expect(fitZoom({ x: 0, y: 0, width: 600, height: 350 })).toBe(0.5);
+  expect(fitZoom({ x: 0, y: 0, width: 1600, height: 900 })).toBe(1);
+  expect(fitZoom({ x: 0, y: 0, width: 100, height: 100 })).toBe(0.45);
 });

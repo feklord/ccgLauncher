@@ -1,4 +1,5 @@
-import { app, ipcMain, type IpcMainInvokeEvent } from 'electron';
+import { app, ipcMain, shell, type IpcMainInvokeEvent } from 'electron';
+import { mkdirSync } from 'node:fs';
 import {
   IpcChannels,
   type AppInfo,
@@ -6,7 +7,7 @@ import {
   type SaveGameResponse,
   type SessionsSnapshot,
 } from '../shared/ipc';
-import { isSessionId, parseBounds } from '../shared/session';
+import { parseBounds } from '../shared/session';
 import { pickIcon } from './icon';
 import type { LibraryStore, SaveResult } from './library-store';
 import { isAppUrl } from './security';
@@ -36,6 +37,7 @@ export function registerIpcHandlers(
   sessionStore: SessionStore,
   sessions: SessionManager,
   settings: SettingsStore,
+  logDir: string,
 ): void {
   handle(IpcChannels.getAppInfo, (): AppInfo => ({
     name: app.getName(),
@@ -84,10 +86,21 @@ export function registerIpcHandlers(
   handle(IpcChannels.sessionsReload, (_event, id) => sessions.reload(id));
   handle(IpcChannels.sessionsRename, (_event, id, name) => sessions.rename(id, name));
   handle(IpcChannels.sessionsDelete, (_event, id) => sessions.delete(id));
-  handle(IpcChannels.sessionsSetVisible, (_event, id, bounds) =>
-    sessions.setVisible(isSessionId(id) ? id : null, parseBounds(bounds)),
+  handle(IpcChannels.sessionsPlace, (_event, id, bounds, fit) =>
+    sessions.place(id, parseBounds(bounds), fit === true),
   );
+  handle(IpcChannels.sessionsSetActive, (_event, id) => sessions.setActive(id));
 
   handle(IpcChannels.settingsGet, () => ({ settings: settings.get(), warning: settings.warning }));
   handle(IpcChannels.settingsSetRestore, (_event, mode) => settings.setRestore(mode));
+  handle(IpcChannels.settingsSetCloseAction, (_event, action) => settings.setCloseAction(action));
+  // Adiado para a resposta chegar à interface antes de a janela fechar.
+  handle(IpcChannels.quit, () => void setImmediate(() => app.quit()));
+  handle(IpcChannels.sessionsMemory, () => sessions.memory());
+  handle(IpcChannels.settingsSetAutoRecover, (_event, value) => settings.setAutoRecover(value));
+  // Caminho fixo: a interface não escolhe o que será aberto.
+  handle(IpcChannels.openLogs, async () => {
+    mkdirSync(logDir, { recursive: true });
+    await shell.openPath(logDir);
+  });
 }

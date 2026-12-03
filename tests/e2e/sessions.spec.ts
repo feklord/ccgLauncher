@@ -5,7 +5,7 @@ import {
   type ElectronApplication,
   type Page,
 } from '@playwright/test';
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -110,7 +110,8 @@ async function restart() {
 
 async function chooseOnStart(label: string) {
   await win.getByRole('button', { name: 'Configurações' }).click();
-  await win.getByLabel(label).check();
+  // O botão só marca depois que o processo principal grava: click, e então esperar.
+  await win.getByLabel(label).click();
   await expect(win.getByLabel(label)).toBeChecked();
 }
 
@@ -149,7 +150,7 @@ test('fechar mantém o login; excluir apaga os dados', async () => {
   const b = await idOf('Reserva');
   await inGame(b, WRITE('bia'));
 
-  await win.getByRole('button', { name: 'Fechar' }).click();
+  await win.getByRole('button', { name: 'Fechar Reserva' }).click();
   await expect(win.getByRole('status')).toHaveText('Fechada');
   expect(await gameViews()).toBe(1);
   await win.getByRole('button', { name: 'Abrir sessão' }).click();
@@ -158,7 +159,7 @@ test('fechar mantém o login; excluir apaga os dados', async () => {
 
   const folder = join(userData, 'Partitions', `session-${b}`);
   expect(existsSync(folder)).toBe(true);
-  await win.getByRole('button', { name: 'Excluir', exact: true }).click();
+  await win.getByRole('button', { name: 'Excluir Reserva' }).click();
   await win.getByRole('button', { name: 'Excluir sessão' }).click();
   await expect.poll(async () => (await snapshot()).sessions.map((s) => s.id)).toEqual([a]);
 
@@ -173,7 +174,7 @@ test('renomear não troca o armazenamento da sessão', async () => {
   await newSession('Antigo');
   const id = await idOf('Antigo');
   await inGame(id, WRITE('ana'));
-  await win.getByRole('button', { name: 'Renomear' }).click();
+  await win.getByRole('button', { name: 'Renomear Antigo' }).click();
   await win.getByLabel('Nome da sessão').fill('Novo');
   await win.getByRole('button', { name: 'Salvar' }).click();
   await expect(win.getByRole('list', { name: 'Lista de sessões' })).toContainText('Novo');
@@ -187,9 +188,6 @@ test('a página do jogo não tem acesso ao app nem ao Node', async () => {
   const id = await idOf('Principal');
   expect(await inGame(id, `[typeof window.ccg, typeof require, typeof process].join(',')`)).toBe(
     'undefined,undefined,undefined',
-  );
-  expect(await inGame(id, `Notification.requestPermission().then((result) => result)`)).toBe(
-    'denied',
   );
 });
 
@@ -212,7 +210,7 @@ test('popup de login usa a mesma sessão; link externo vai para o navegador', as
     .toEqual(['https://exemplo.com/ajuda']);
 
   // Fechar a sessão fecha também o popup.
-  await win.getByRole('button', { name: 'Fechar' }).click();
+  await win.getByRole('button', { name: 'Fechar Principal' }).click();
   await expect.poll(gameViews).toBe(0);
 });
 
@@ -249,6 +247,7 @@ test('só a sessão ativa aparece, e some fora da tela de sessões', async () =>
   await addGame();
   await newSession('Principal');
   await newSession('Reserva');
+  await win.getByRole('button', { name: 'Ver uma' }).click();
   const visible = () =>
     app.evaluate(({ BrowserWindow }) =>
       BrowserWindow.getAllWindows()[0]!
@@ -259,7 +258,7 @@ test('só a sessão ativa aparece, e some fora da tela de sessões', async () =>
   const box = await win.getByTestId('game-area').boundingBox();
   expect(Math.abs((await visible())[0]!.width - box!.width)).toBeLessThanOrEqual(2);
 
-  await win.getByRole('button', { name: 'Renomear' }).click();
+  await win.getByRole('button', { name: 'Renomear Reserva' }).click();
   await expect.poll(async () => (await visible()).length).toBe(0);
   await win.getByRole('button', { name: 'Cancelar' }).click();
   await win.getByRole('button', { name: 'Configurações' }).click();
@@ -279,6 +278,7 @@ test('remover o jogo remove as sessões, e o app encerra com sessões abertas', 
 
   await addGame();
   await newSession('Outra');
+  await chooseOnStart('Encerrar o app');
   const exited = new Promise<number | null>((resolve) => app.process().once('exit', resolve));
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.close());
   expect(await exited).toBe(0);
@@ -289,13 +289,13 @@ test('ao iniciar, reabre as sessões abertas e mostra a última usada', async ()
   await newSession('Principal');
   await newSession('Reserva');
   await newSession('Fechada');
-  await win.getByRole('button', { name: 'Fechar', exact: true }).click();
+  await win.getByRole('button', { name: 'Fechar Fechada' }).click();
   await win.getByRole('list', { name: 'Lista de sessões' }).getByText('Principal').click();
-  await expect(win.getByTestId('game-area')).toBeVisible();
+  await expect(win.locator('.panel.active strong')).toHaveText('Principal');
 
   await restart();
   await expect(win.getByRole('heading', { name: 'Sessões' })).toBeVisible();
-  await expect(win.locator('.session-toolbar strong')).toHaveText('Principal');
+  await expect(win.locator('.panel.active strong')).toHaveText('Principal');
   await expectStatuses(['ready', 'ready', 'closed']);
 });
 
@@ -307,7 +307,7 @@ test('a configuração permite reabrir só a última sessão, ou nenhuma', async
   await chooseOnStart('Reabrir só a última sessão usada');
   await restart();
   await expectStatuses(['closed', 'ready']);
-  await expect(win.locator('.session-toolbar strong')).toHaveText('Reserva');
+  await expect(win.locator('.panel.active strong')).toHaveText('Reserva');
 
   await chooseOnStart('Não reabrir nada');
   await restart();
@@ -316,33 +316,235 @@ test('a configuração permite reabrir só a última sessão, ou nenhuma', async
   expect(await gameViews()).toBe(0);
 });
 
-test('expandir o jogo recolhe os painéis, permite trocar de sessão e é lembrado', async () => {
+test('expandir recolhe o menu, mantém as abas e é lembrado', async () => {
   await addGame();
   await newSession('Principal');
-  await newSession('Reserva');
   const area = () => win.getByTestId('game-area').boundingBox();
-  const nativeWidth = () =>
-    app.evaluate(
-      ({ BrowserWindow }) =>
-        BrowserWindow.getAllWindows()[0]!
-          .contentView.children.find((view) => view.getVisible())
-          ?.getBounds().width ?? 0,
-    );
   const before = (await area())!;
 
   await win.getByRole('button', { name: 'Expandir jogo' }).click();
   await expect(win.getByRole('navigation')).toBeHidden();
-  await expect(win.getByRole('list', { name: 'Lista de sessões' })).toBeHidden();
+  await expect(win.getByRole('list', { name: 'Lista de sessões' })).toBeVisible();
   const after = (await area())!;
-  expect(after.width).toBeGreaterThan(before.width + 300);
+  expect(after.width).toBeGreaterThan(before.width + 200);
   expect(after.height).toBeGreaterThan(before.height);
-  await expect.poll(async () => Math.abs((await nativeWidth()) - after.width)).toBeLessThan(3);
-
-  await win.getByLabel('Trocar de sessão').selectOption({ label: 'Principal — Teste' });
-  await expect(win.getByLabel('Trocar de sessão')).toHaveValue(await idOf('Principal'));
 
   await restart();
   await expect(win.getByRole('button', { name: 'Mostrar menu' })).toBeVisible();
   await win.getByRole('button', { name: 'Mostrar menu' }).click();
   await expect(win.getByRole('navigation')).toBeVisible();
+});
+
+/** Retângulos e zoom das páginas de jogo que estão na tela. */
+const shown = () =>
+  app.evaluate(({ BrowserWindow }) =>
+    BrowserWindow.getAllWindows()[0]!
+      .contentView.children.filter((view) => view.getVisible())
+      .map((view) => ({
+        ...view.getBounds(),
+        zoom: (
+          view as unknown as { webContents: Electron.WebContents }
+        ).webContents.getZoomFactor(),
+      })),
+  );
+
+test('a grade mostra quatro sessões sem sobrepor, e a quinta vai para outra página', async () => {
+  await addGame();
+  for (const name of ['Um', 'Dois', 'Três', 'Quatro']) await newSession(name);
+  await expect.poll(async () => (await shown()).length).toBe(4);
+
+  const views = await shown();
+  for (const [i, a] of views.entries()) {
+    expect(a.zoom).toBeLessThan(1);
+    for (const b of views.slice(i + 1)) {
+      const apart =
+        a.x + a.width <= b.x ||
+        b.x + b.width <= a.x ||
+        a.y + a.height <= b.y ||
+        b.y + b.height <= a.y;
+      expect(apart).toBe(true);
+    }
+  }
+
+  await newSession('Cinco');
+  await expect.poll(async () => (await shown()).length).toBe(1);
+  await win.getByRole('list', { name: 'Lista de sessões' }).getByText('Um').click();
+  await expect.poll(async () => (await shown()).length).toBe(4);
+
+  await win.getByRole('button', { name: 'Ampliar Dois' }).click();
+  await expect.poll(async () => (await shown()).map((v) => v.zoom)).toEqual([1]);
+  await win.getByRole('button', { name: 'Voltar à grade' }).click();
+  await expect.poll(async () => (await shown()).length).toBe(4);
+});
+
+test('o botão + cria uma sessão sem sair da tela', async () => {
+  await addGame();
+  await newSession('Principal');
+  await win.getByRole('button', { name: 'Adicionar sessão' }).click();
+  await win.getByRole('dialog').getByRole('button', { name: 'Teste' }).click();
+  await win.getByLabel('Nome da nova sessão (opcional)').fill('Segunda');
+  await win.getByRole('button', { name: 'Nova sessão' }).click();
+  await expect.poll(async () => (await shown()).length).toBe(2);
+});
+
+const closeWindow = () =>
+  app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.close());
+const windowVisible = () =>
+  app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.isVisible() ?? false);
+
+test('fechar a janela vai para a bandeja e as sessões continuam rodando', async () => {
+  await addGame();
+  await newSession('Principal');
+  const id = await idOf('Principal');
+  await inGame(id, 'window.ticks = 0; setInterval(() => window.ticks++, 100); true');
+
+  await closeWindow();
+  await expect.poll(windowVisible).toBe(false);
+  const before = await inGame<number>(id, 'window.ticks');
+  await new Promise((resolve) => setTimeout(resolve, 1500));
+  // Escondido, o temporizador segue no ritmo normal (cerca de 15 ticks).
+  expect((await inGame<number>(id, 'window.ticks')) - before).toBeGreaterThan(8);
+  await expectStatuses(['ready']);
+
+  // Abrir o app de novo traz a mesma janela de volta.
+  await app.evaluate(({ app }) => void app.emit('second-instance'));
+  await expect.poll(windowVisible).toBe(true);
+});
+
+test('Encerrar sai de verdade mesmo com a bandeja ativa, e as sessões voltam', async () => {
+  await addGame();
+  await newSession('Principal');
+  const id = await idOf('Principal');
+  await inGame(id, WRITE('ana'));
+  await closeWindow();
+  await expect.poll(windowVisible).toBe(false);
+
+  const exited = new Promise<number | null>((resolve) => app.process().once('exit', resolve));
+  await win.evaluate(() => (globalThis as unknown as { ccg: { quit(): void } }).ccg.quit());
+  expect(await exited).toBe(0);
+
+  await launch();
+  await expectStatuses(['ready']);
+  expect(await inGame(id, READ)).toEqual(saved('ana'));
+});
+
+const crash = (id: string) =>
+  app.evaluate(({ webContents }, sessionId) => {
+    webContents
+      .getAllWebContents()
+      .find((wc) => wc.session.storagePath?.endsWith(`session-${sessionId}`))!
+      .forcefullyCrashRenderer();
+  }, id);
+
+test('uma sessão que trava volta sozinha, com o login, e o fato fica registrado', async () => {
+  await addGame();
+  await newSession('Principal');
+  const id = await idOf('Principal');
+  await inGame(id, WRITE('ana'));
+  await crash(id);
+  await expect(win.getByRole('alert')).toContainText('Nova tentativa automática em 3 s');
+  await expect(win.getByRole('status')).toHaveText('Aberta', { timeout: 15_000 });
+  expect(await inGame(id, READ)).toEqual(saved('ana'));
+
+  const log = readFileSync(join(userData, 'logs', 'ccglauncher.log'), 'utf8');
+  expect(log).toContain(`sessao ${id}: A sessão parou de funcionar`);
+  expect(log).not.toContain('Principal');
+});
+
+test('quando o jogo volta ao ar, a sessão carrega sozinha', async () => {
+  // Reserva uma porta livre e a solta: o "site" começa fora do ar.
+  const late = createServer((_req, res) => res.end('<title>Voltou</title>'));
+  await new Promise<void>((resolve) => late.listen(0, '127.0.0.1', resolve));
+  const { port } = late.address() as AddressInfo;
+  await new Promise((resolve) => late.close(resolve));
+
+  await addGame(`http://127.0.0.1:${port}/`);
+  await win.getByRole('button', { name: 'Abrir Teste' }).click();
+  await win.getByRole('button', { name: 'Nova sessão' }).click();
+  await expect(win.getByRole('alert')).toContainText('Nova tentativa automática');
+
+  await new Promise<void>((resolve) => late.listen(port, '127.0.0.1', resolve));
+  await expect(win.getByRole('status')).toHaveText('Aberta', { timeout: 25_000 });
+  late.closeAllConnections();
+  late.close();
+});
+
+test('com a recuperação desligada, a sessão espera o usuário', async () => {
+  await chooseOnStart('Só quando eu pedir');
+  await win.getByRole('button', { name: 'Biblioteca' }).click();
+  await addGame();
+  await newSession('Principal');
+  await crash(await idOf('Principal'));
+  await expect(win.getByRole('status')).toHaveText('Travou');
+  await new Promise((resolve) => setTimeout(resolve, 5000));
+  await expect(win.getByRole('status')).toHaveText('Travou');
+  await expect(win.getByRole('alert')).not.toContainText('automática');
+});
+
+test('mostra a memória do app e de cada sessão', async () => {
+  await addGame();
+  await newSession('Principal');
+  await expect(win.getByTestId('memory-total')).toContainText(/[1-9][0-9]+ MB/);
+  await expect(win.getByRole('article', { name: 'Principal' })).toContainText(/[1-9][0-9]* MB/, {
+    timeout: 10_000,
+  });
+});
+
+test('o IndexedDB também é separado por sessão', async () => {
+  await addGame();
+  await newSession('Principal');
+  await newSession('Reserva');
+  const create = `new Promise((ok) => { const r = indexedDB.open('save'); r.onsuccess = () => { r.result.close(); ok(true); }; })`;
+  const names = `indexedDB.databases().then((list) => list.map((d) => d.name))`;
+  await inGame(await idOf('Principal'), create);
+  expect(await inGame(await idOf('Principal'), names)).toEqual(['save']);
+  expect(await inGame(await idOf('Reserva'), names)).toEqual([]);
+});
+
+const PERMISSION = `Notification.requestPermission()`;
+
+test('notificações do jogo são permitidas ou negadas conforme a escolha por jogo', async () => {
+  await addGame();
+  await newSession('Principal');
+  const id = await idOf('Principal');
+  expect(await inGame(id, PERMISSION)).toBe('granted');
+
+  await win.getByRole('button', { name: 'Biblioteca' }).click();
+  await win.getByRole('button', { name: 'Editar Teste' }).click();
+  await win.getByLabel('Permitir notificações deste jogo').uncheck();
+  await win.getByRole('button', { name: 'Salvar' }).click();
+  await expect(win.getByRole('dialog')).toHaveCount(0);
+  // Vale na hora, sem reabrir a sessão.
+  expect(await inGame(id, PERMISSION)).toBe('denied');
+  // Câmera continua negada em qualquer caso.
+  expect(
+    await inGame(id, `navigator.permissions.query({ name: 'camera' }).then((p) => p.state)`),
+  ).toBe('denied');
+});
+
+test('o app só pede atenção quando a sessão não vai se recuperar sozinha', async () => {
+  const log = () => readFileSync(join(userData, 'logs', 'ccglauncher.log'), 'utf8');
+  await addGame();
+  await newSession('Principal');
+  const id = await idOf('Principal');
+  await crash(id);
+  await expect(win.getByRole('alert')).toContainText('Nova tentativa automática');
+  await expect(win.getByRole('status')).toHaveText('Aberta', { timeout: 15_000 });
+  expect(log()).not.toContain('avisando o usuario');
+
+  await chooseOnStart('Só quando eu pedir');
+  await crash(id);
+  await expect.poll(log).toContain(`sessao ${id}: avisando o usuario`);
+});
+
+test('clicar numa notificação leva até a sessão', async () => {
+  await addGame();
+  await newSession('Principal');
+  const id = await idOf('Principal');
+  await win.getByRole('button', { name: 'Biblioteca' }).click();
+  // O clique no aviso do Windows não é automatizável: enviamos o mesmo pedido que ele envia.
+  await app.evaluate(({ BrowserWindow }, sessionId) => {
+    BrowserWindow.getAllWindows()[0]!.webContents.send('sessions:reveal', sessionId);
+  }, id);
+  await expect(win.getByRole('article', { name: 'Principal' })).toBeVisible();
 });

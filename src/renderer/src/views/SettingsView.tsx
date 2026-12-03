@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { AppInfo } from '../../../shared/ipc';
-import { RestoreSetting } from '../components/RestoreSetting';
+import { Preferences } from '../components/Preferences';
 
 type State =
   { status: 'loading' } | { status: 'ready'; info: AppInfo } | { status: 'error'; message: string };
@@ -26,7 +26,7 @@ export function SettingsView() {
   return (
     <section>
       <h1>Configurações</h1>
-      <RestoreSetting />
+      <Preferences />
       <h2>Sobre</h2>
       {state.status === 'loading' && <p className="muted">Carregando…</p>}
       {state.status === 'error' && <p className="error">Erro: {state.message}</p>}

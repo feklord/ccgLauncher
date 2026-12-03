@@ -24,6 +24,7 @@ export function GameForm({ game, onSaved, onClose }: Props) {
     name: game?.name ?? '',
     url: game?.url ?? '',
     icon: game?.icon ?? null,
+    notifications: game?.notifications ?? true,
   });
   const [errors, setErrors] = useState<FieldErrors>({});
   const [failure, setFailure] = useState<string | null>(null);
@@ -118,6 +119,16 @@ export function GameForm({ game, onSaved, onClose }: Props) {
           )}
         </div>
         {errors.icon && <p className="error">{errors.icon}</p>}
+
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={values.notifications}
+            onChange={(e) => setValues({ ...values, notifications: e.target.checked })}
+          />
+          Permitir notificações deste jogo
+        </label>
+        <p className="muted">Vale para os avisos do jogo e para quando uma sessão dele parar.</p>
 
         {failure && (
           <p className="error" role="alert">

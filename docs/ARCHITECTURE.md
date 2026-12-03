@@ -1,6 +1,6 @@
 # Arquitetura do ccgLauncher
 
-Decisões tomadas nas Etapas 1 a 3. Atualize este arquivo quando uma decisão mudar.
+Decisões tomadas nas Etapas 1 a 5. Atualize este arquivo quando uma decisão mudar.
 
 ## Stack
 
@@ -46,13 +46,16 @@ escrita atômica (Etapa 2). Reavaliar só se surgir necessidade real de consulta
   (`<webview>` é desencorajado pelo Electron e `BrowserView` está depreciado.)
 - Partition `persist:session-<uuid>`. O UUID é gerado uma vez e salvo em `sessions.json`;
   **nunca** derivar do nome, senão renomear perde o login.
+- Várias views podem estar visíveis (grade). Cada `GameArea` posiciona a sua; na grade, o zoom
+  da página é reduzido por `fitZoom`.
 - A view é desenhada **por cima** do HTML. A UI informa o retângulo (`GameArea`) e a tira da tela
   sempre que precisa mostrar um diálogo, um erro ou outra seção.
 - Views de jogo não recebem preload; `sandbox`, `contextIsolation`, sem Node.
 - `backgroundThrottling: false`: sessões escondidas continuam rodando, ao custo de CPU.
 - Navegação só http(s). Popups com janela própria (OAuth) abrem na mesma partition; links em
   nova aba para outra origem vão para o navegador padrão.
-- Permissões negadas por padrão (liberadas: copiar para a área de transferência e tela cheia).
+- Permissões negadas por padrão (liberadas: copiar para a área de transferência, tela cheia e,
+  conforme a opção do jogo, notificações).
   Downloads cancelados.
 - Antes de sair, o app grava cookies e local storage (`flush`).
 - Fechar = destrói a view, mantém os dados. Excluir = limpa o armazenamento e marca a pasta em
@@ -64,6 +67,34 @@ escrita atômica (Etapa 2). Reavaliar só se surgir necessidade real de consulta
 `sessions.json` guarda quais sessões estão abertas e a última mostrada; só **Fechar** (ou excluir)
 tira uma sessão da lista, encerrar o app não. A preferência fica em `settings.json`
 (`open` é o padrão, `last` ou `none`).
+
+## Bandeja (Etapa 5)
+
+- `closeAction` (`tray` é o padrão) decide o X. Escondida, a janela mantém as views vivas.
+- `before-quit` marca que é para sair de verdade; só então a janela fecha e as sessões são encerradas.
+- Se o ícone da bandeja não puder ser criado, o X encerra o app (não há como reabrir sem ele).
+- Janela, bandeja e interface usam `resources/icon.png`.
+
+## Estabilidade (Etapa 4)
+
+- `src/shared/recovery.ts` define as esperas: falha de carregamento insiste (5, 15, 30, 60 s…);
+  travamento tenta 3 vezes (3, 10, 30 s) e para. A contagem de travamentos zera após 2 min estável.
+  A opção `autoRecover` (ligada por padrão) fica em `settings.json`.
+- Não há detecção de jogo desconectado com a página carregada.
+- Memória: `app.getAppMetrics()` cruzado com o PID de cada view; a UI consulta a cada 5 s. A soma
+  do conjunto de trabalho conta memória compartilhada mais de uma vez, então é aproximada.
+- Não há "suspender" separado: **Fechar** já libera a memória e preserva o login.
+- Registro (`src/main/logger.ts`): até 512 KB mais uma cópia anterior. Endereços são reduzidos à
+  origem; nomes de sessão não são gravados. A UI só pode pedir para abrir a pasta, sem informar caminho.
+
+## Notificações (Etapa 5)
+
+- `Game.notifications` (ausente = ligado). A permissão é consultada a cada pedido, então a troca vale
+  na hora, e só é concedida à origem do próprio jogo.
+- Avisos do app saem de `src/main/notifications.ts`, quando uma falha não terá nova tentativa e a
+  janela não está em foco. O clique envia `sessions:reveal` para a UI.
+- A interface para addons pedirem notificações fica para a Etapa 6, junto com os addons.
+- A exibição real do aviso no Windows não é coberta pelos testes automáticos.
 
 ## Testes
 

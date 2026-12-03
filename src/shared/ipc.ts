@@ -3,8 +3,8 @@
  * Só tipos e constantes: nada aqui pode depender de Node ou do DOM.
  */
 import type { FieldErrors, Game, GameInput } from './library';
-import type { SessionState, ViewBounds } from './session';
-import type { RestoreMode, Settings } from './settings';
+import type { MemoryUsage, SessionState, ViewBounds } from './session';
+import type { CloseAction, RestoreMode, Settings } from './settings';
 
 export const IpcChannels = {
   getAppInfo: 'app:get-info',
@@ -20,11 +20,19 @@ export const IpcChannels = {
   sessionsReload: 'sessions:reload',
   sessionsRename: 'sessions:rename',
   sessionsDelete: 'sessions:delete',
-  sessionsSetVisible: 'sessions:set-visible',
+  sessionsPlace: 'sessions:place',
+  sessionsSetActive: 'sessions:set-active',
   settingsGet: 'settings:get',
   settingsSetRestore: 'settings:set-restore',
+  settingsSetCloseAction: 'settings:set-close-action',
+  quit: 'app:quit',
+  openLogs: 'app:open-logs',
+  sessionsMemory: 'sessions:memory',
+  settingsSetAutoRecover: 'settings:set-auto-recover',
   /** main -> UI */
   sessionsChanged: 'sessions:changed',
+  /** main -> UI: mostrar uma sessão (clique numa notificação). */
+  sessionsReveal: 'sessions:reveal',
 } as const;
 
 export interface AppInfo {
@@ -58,6 +66,10 @@ export interface SessionsSnapshot {
 /** API exposta ao renderer em `window.ccg`. Manter mínima e explícita. */
 export interface CcgApi {
   getAppInfo(): Promise<AppInfo>;
+  /** Encerra o app de verdade, mesmo com a opção de ir para a bandeja. */
+  quit(): Promise<void>;
+  /** Abre a pasta dos registros de erro no explorador de arquivos. */
+  openLogs(): Promise<void>;
   library: {
     list(): Promise<LibrarySnapshot>;
     add(input: GameInput): Promise<SaveGameResponse>;
@@ -69,6 +81,8 @@ export interface CcgApi {
   settings: {
     get(): Promise<{ settings: Settings; warning: string | null }>;
     setRestore(mode: RestoreMode): Promise<Settings>;
+    setCloseAction(action: CloseAction): Promise<Settings>;
+    setAutoRecover(value: boolean): Promise<Settings>;
   };
   sessions: {
     list(): Promise<SessionsSnapshot>;
@@ -81,9 +95,14 @@ export interface CcgApi {
     rename(id: string, name: string): Promise<void>;
     /** Apaga a sessão e todos os dados de navegação dela. */
     delete(id: string): Promise<void>;
-    /** Qual sessão desenhar sobre a interface (null = nenhuma) e onde. */
-    setVisible(id: string | null, bounds: ViewBounds | null): Promise<void>;
+    /** Desenha a sessão sobre a interface nesse retângulo, ou a esconde (null). */
+    place(id: string, bounds: ViewBounds | null, fit: boolean): Promise<void>;
+    memory(): Promise<MemoryUsage>;
+    /** Informa qual sessão está selecionada. */
+    setActive(id: string): Promise<void>;
     /** Devolve a função que cancela a inscrição. */
     onChanged(listener: (sessions: SessionState[]) => void): () => void;
+    /** Pedido para mostrar uma sessão. Devolve a função que cancela a inscrição. */
+    onReveal(listener: (sessionId: string) => void): () => void;
   };
 }

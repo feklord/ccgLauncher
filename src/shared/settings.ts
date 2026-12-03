@@ -5,11 +5,26 @@ export const RESTORE_MODES = ['open', 'last', 'none'] as const;
 /** O que reabrir quando o app inicia. */
 export type RestoreMode = (typeof RESTORE_MODES)[number];
 
+export const CLOSE_ACTIONS = ['tray', 'quit'] as const;
+
+/** O que o X da janela principal faz. */
+export type CloseAction = (typeof CLOSE_ACTIONS)[number];
+
 export interface Settings {
   restore: RestoreMode;
+  closeAction: CloseAction;
+  /** Tentar de novo, sozinho, sessões que travaram ou não carregaram. */
+  autoRecover: boolean;
 }
 
-export const DEFAULT_SETTINGS: Settings = { restore: 'open' };
+export const DEFAULT_SETTINGS: Settings = {
+  restore: 'open',
+  closeAction: 'tray',
+  autoRecover: true,
+};
 
 export const isRestoreMode = (value: unknown): value is RestoreMode =>
   (RESTORE_MODES as readonly unknown[]).includes(value);
+
+export const isCloseAction = (value: unknown): value is CloseAction =>
+  (CLOSE_ACTIONS as readonly unknown[]).includes(value);

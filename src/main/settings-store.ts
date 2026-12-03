@@ -1,4 +1,4 @@
-import { DEFAULT_SETTINGS, isRestoreMode, type Settings } from '../shared/settings';
+import { DEFAULT_SETTINGS, isCloseAction, isRestoreMode, type Settings } from '../shared/settings';
 import { readJsonSafe, writeJsonAtomic } from './json-file';
 
 const FILE_VERSION = 1;
@@ -20,19 +20,35 @@ export class SettingsStore {
 
   /** Ignora valores desconhecidos e devolve o que ficou salvo. */
   setRestore(mode: unknown): Settings {
-    if (isRestoreMode(mode)) {
-      const next = { ...this.settings, restore: mode };
-      writeJsonAtomic(this.path, { version: FILE_VERSION, ...next });
-      this.settings = next;
-    }
+    return isRestoreMode(mode) ? this.save({ restore: mode }) : this.get();
+  }
+
+  setCloseAction(action: unknown): Settings {
+    return isCloseAction(action) ? this.save({ closeAction: action }) : this.get();
+  }
+
+  setAutoRecover(value: unknown): Settings {
+    return typeof value === 'boolean' ? this.save({ autoRecover: value }) : this.get();
+  }
+
+  private save(change: Partial<Settings>): Settings {
+    const next = { ...this.settings, ...change };
+    writeJsonAtomic(this.path, { version: FILE_VERSION, ...next });
+    this.settings = next;
     return this.get();
   }
 }
 
 function parseSettings(raw: unknown): Settings {
-  const data = raw as { version?: unknown; restore?: unknown };
+  const data = raw as Partial<Record<keyof Settings | 'version', unknown>>;
   if (data.version !== FILE_VERSION || !isRestoreMode(data.restore)) {
     throw new Error('Formato de configurações desconhecido');
   }
-  return { restore: data.restore };
+  return {
+    restore: data.restore,
+    // Campos novos: arquivos gravados antes deles continuam válidos.
+    closeAction: isCloseAction(data.closeAction) ? data.closeAction : DEFAULT_SETTINGS.closeAction,
+    autoRecover:
+      typeof data.autoRecover === 'boolean' ? data.autoRecover : DEFAULT_SETTINGS.autoRecover,
+  };
 }

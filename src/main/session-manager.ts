@@ -2,16 +2,21 @@ import { app, session as electronSession, WebContentsView, type BrowserWindow } 
 import { rmSync } from 'node:fs';
 import { join } from 'node:path';
 import {
+  fitZoom,
   isSessionId,
   partitionDirName,
   partitionName,
+  type MemoryUsage,
   type SessionState,
   type SessionStatus,
   type ViewBounds,
 } from '../shared/session';
+import { retryDelay, STABLE_AFTER, type FailureKind } from '../shared/recovery';
+import type { Game } from '../shared/library';
 import type { RestoreMode } from '../shared/settings';
 import { GAME_WEB_PREFERENCES, guardGameContents, hardenGameSession } from './game-security';
 import type { LibraryStore } from './library-store';
+import type { Log } from './logger';
 import type { SessionStore } from './session-store';
 
 interface OpenSession {
@@ -19,6 +24,20 @@ interface OpenSession {
   status: Exclude<SessionStatus, 'closed'>;
   error: string | null;
   popups: Set<BrowserWindow>;
+  /** Escala da página: menor que 1 quando está num painel da grade. */
+  zoom: number;
+  /** Tentativas automáticas já feitas, por tipo de falha. */
+  attempts: Record<FailureKind, number>;
+  retryTimer?: NodeJS.Timeout;
+  stableTimer?: NodeJS.Timeout;
+}
+
+export interface ManagerOptions {
+  onChange: (sessions: SessionState[]) => void;
+  autoRecover: () => boolean;
+  log: Log;
+  /** Uma sessão parou e não vai se recuperar sozinha. */
+  needsAttention: (sessionId: string, title: string, body: string) => void;
 }
 
 /** Erro -3 do Chromium: navegação interrompida por outra; não é falha. */
@@ -30,7 +49,6 @@ export class SessionManager {
   /** Partitions usadas nesta execução, para gravar tudo antes de sair. */
   private readonly used = new Set<string>();
   private window: BrowserWindow | null = null;
-  private visibleId: string | null = null;
   /** Sessão reaberta na inicialização que a interface deve mostrar. */
   private restored: string | null = null;
   private bounds: ViewBounds = { x: 0, y: 0, width: 1024, height: 700 };
@@ -38,7 +56,7 @@ export class SessionManager {
   constructor(
     private readonly store: SessionStore,
     private readonly library: LibraryStore,
-    private readonly onChange: (sessions: SessionState[]) => void,
+    private readonly options: ManagerOptions,
   ) {}
 
   /** Apaga as pastas de sessões excluídas. Chamar antes de abrir qualquer sessão. */
@@ -60,13 +78,17 @@ export class SessionManager {
 
   attach(window: BrowserWindow): void {
     this.window = window;
-    // As views não são destruídas junto com a janela: encerramos explicitamente.
-    window.on('close', () => {
-      this.closeAll();
-      this.window = null;
-    });
     // Se a interface recarregar, ela reenviará o que deve ficar visível.
-    window.webContents.on('did-start-loading', () => this.setVisible(null, null));
+    window.webContents.on('did-start-loading', () => this.hideAll());
+  }
+
+  /**
+   * Chamar quando a janela vai mesmo fechar. As views não são destruídas junto
+   * com ela, então encerramos explicitamente.
+   */
+  detach(): void {
+    this.closeAll();
+    this.window = null;
   }
 
   /** Reabre sessões conforme a preferência. Chamar uma vez, depois de attach(). */
@@ -110,14 +132,24 @@ export class SessionManager {
     if (!game) return false;
 
     const partition = partitionName(saved.id);
-    hardenGameSession(electronSession.fromPartition(partition));
+    hardenGameSession(electronSession.fromPartition(partition), () => {
+      const current = this.gameOf(saved.id);
+      return current?.notifications ? current.url : null;
+    });
     this.used.add(partition);
 
     const view = new WebContentsView({ webPreferences: { ...GAME_WEB_PREFERENCES, partition } });
     view.setBackgroundColor('#ffffff');
     view.setBounds(this.scaled(this.bounds));
     view.setVisible(false);
-    const entry: OpenSession = { view, status: 'loading', error: null, popups: new Set() };
+    const entry: OpenSession = {
+      view,
+      status: 'loading',
+      error: null,
+      popups: new Set(),
+      zoom: 1,
+      attempts: { error: 0, crashed: 0 },
+    };
     this.open.set(saved.id, entry);
     window.contentView.addChildView(view);
     this.watch(saved.id, entry);
@@ -142,17 +174,32 @@ export class SessionManager {
     for (const [id, entry] of [...this.open]) this.dispose(id, entry);
   }
 
+  /** Recarregar pedido pelo usuário: zera a contagem de tentativas. */
   reload(id: unknown): void {
     if (!isSessionId(id)) return;
     const entry = this.open.get(id);
     if (!entry) return;
+    entry.attempts = { error: 0, crashed: 0 };
+    clearTimeout(entry.retryTimer);
     if (entry.status === 'ready' || entry.status === 'loading') {
       entry.view.webContents.reload();
       return;
     }
-    const gameId = this.store.get(id)?.gameId;
-    const game = this.library.list().find((g) => g.id === gameId);
-    if (game) this.load(entry, game.url);
+    this.loadGame(id, entry);
+  }
+
+  /** Memória aproximada de cada sessão aberta e do app inteiro, em MB. */
+  memory(): MemoryUsage {
+    const metrics = app.getAppMetrics();
+    const toMb = (kb: number) => Math.round(kb / 1024);
+    const sessions: Record<string, number> = {};
+    for (const [id, entry] of this.open) {
+      const pid = entry.view.webContents.getOSProcessId();
+      const found = metrics.find((metric) => metric.pid === pid);
+      if (found) sessions[id] = toMb(found.memory.workingSetSize);
+    }
+    const total = metrics.reduce((sum, metric) => sum + metric.memory.workingSetSize, 0);
+    return { sessions, totalMb: toMb(total) };
   }
 
   rename(id: unknown, name: unknown): void {
@@ -179,15 +226,29 @@ export class SessionManager {
     }
   }
 
-  /** Define qual sessão aparece (ou nenhuma) e onde. */
-  setVisible(id: string | null, bounds: ViewBounds | null): void {
-    if (bounds) this.bounds = bounds;
-    this.visibleId = id;
-    if (id && this.open.has(id)) this.store.setLastActive(id);
-    for (const [openId, entry] of this.open) {
-      if (bounds) entry.view.setBounds(this.scaled(bounds));
-      entry.view.setVisible(openId === this.visibleId);
+  /**
+   * Desenha uma sessão no retângulo dado, ou a esconde (bounds null).
+   * Com `fit`, a página é reduzida para caber num painel pequeno.
+   */
+  place(id: unknown, bounds: ViewBounds | null, fit: boolean): void {
+    const entry = typeof id === 'string' ? this.open.get(id) : undefined;
+    if (!entry) return;
+    if (bounds) {
+      this.bounds = bounds;
+      entry.view.setBounds(this.scaled(bounds));
+      entry.zoom = fit ? fitZoom(bounds) : 1;
+      entry.view.webContents.setZoomFactor(entry.zoom);
     }
+    entry.view.setVisible(bounds !== null);
+  }
+
+  /** Lembra a sessão selecionada, para a próxima abertura do app. */
+  setActive(id: unknown): void {
+    if (typeof id === 'string' && this.open.has(id)) this.store.setLastActive(id);
+  }
+
+  private hideAll(): void {
+    for (const entry of this.open.values()) entry.view.setVisible(false);
   }
 
   /** Força a gravação de cookies e local storage em disco. */
@@ -217,28 +278,95 @@ export class SessionManager {
     entry.view.webContents.loadURL(url).catch(() => undefined);
   }
 
+  private loadGame(id: string, entry: OpenSession): void {
+    const game = this.gameOf(id);
+    if (game) this.load(entry, game.url);
+  }
+
+  private gameOf(sessionId: string): Game | undefined {
+    const gameId = this.store.get(sessionId)?.gameId;
+    return this.library.list().find((g) => g.id === gameId);
+  }
+
+  /** Marca a falha e, se permitido, agenda uma nova tentativa. */
+  private fail(id: string, entry: OpenSession, kind: FailureKind, message: string): void {
+    if (this.open.get(id) !== entry) return;
+    clearTimeout(entry.retryTimer);
+    clearTimeout(entry.stableTimer);
+    let error = message;
+    let retrying = false;
+    if (this.options.autoRecover()) {
+      const delay = retryDelay(kind, entry.attempts[kind]);
+      if (delay === null) {
+        error += ' As tentativas automáticas acabaram.';
+      } else {
+        retrying = true;
+        entry.attempts[kind]++;
+        error += ` Nova tentativa automática em ${delay} s.`;
+        entry.retryTimer = setTimeout(() => {
+          // A opção pode ter sido desligada durante a espera.
+          if (this.open.get(id) === entry && this.options.autoRecover()) this.loadGame(id, entry);
+        }, delay * 1000);
+      }
+    }
+    this.options.log(`sessao ${id}: ${error}`);
+    this.update(id, entry, kind, error);
+    if (!retrying) this.askForAttention(id);
+  }
+
+  private askForAttention(id: string): void {
+    const saved = this.store.get(id);
+    const game = this.gameOf(id);
+    if (!saved || !game?.notifications) return;
+    this.options.log(`sessao ${id}: avisando o usuario`);
+    this.options.needsAttention(
+      id,
+      `${game.name}: ${saved.name} parou`,
+      'Clique para ver a sessão.',
+    );
+  }
+
+  private succeed(id: string, entry: OpenSession): void {
+    entry.attempts.error = 0;
+    clearTimeout(entry.stableTimer);
+    entry.stableTimer = setTimeout(() => (entry.attempts.crashed = 0), STABLE_AFTER * 1000);
+    this.update(id, entry, 'ready');
+  }
+
+  private update(
+    id: string,
+    entry: OpenSession,
+    status: OpenSession['status'],
+    error: string | null = null,
+  ): void {
+    if (this.open.get(id) !== entry) return;
+    if (entry.status === status && entry.error === error) return;
+    entry.status = status;
+    entry.error = error;
+    this.emit();
+  }
+
   private watch(id: string, entry: OpenSession): void {
     const contents = entry.view.webContents;
-    const update = (status: OpenSession['status'], error: string | null = null) => {
-      if (this.open.get(id) !== entry) return;
-      if (entry.status === status && entry.error === error) return;
-      entry.status = status;
-      entry.error = error;
-      this.emit();
-    };
 
     contents.on('did-start-navigation', (details) => {
-      if (details.isMainFrame && !details.isSameDocument) update('loading');
+      if (!details.isMainFrame || details.isSameDocument) return;
+      clearTimeout(entry.retryTimer);
+      this.update(id, entry, 'loading');
     });
     contents.on('did-fail-load', (_event, code, description, _url, isMainFrame) => {
       if (!isMainFrame || code === ERR_ABORTED) return;
-      update('error', `Não foi possível abrir o jogo (${description || code}).`);
+      this.fail(id, entry, 'error', `Não foi possível abrir o jogo (${description || code}).`);
     });
+    // O Chromium guarda o zoom por site: reaplicamos o do painel atual.
+    contents.on('did-finish-load', () => contents.setZoomFactor(entry.zoom));
     contents.on('did-stop-loading', () => {
-      if (entry.status === 'loading') update('ready');
+      if (entry.status === 'loading') this.succeed(id, entry);
     });
     contents.on('render-process-gone', (_event, details) => {
-      update('crashed', `A sessão parou de funcionar (${details.reason}).`);
+      // Encerramento pedido por nós não é travamento.
+      if (details.reason === 'clean-exit') return;
+      this.fail(id, entry, 'crashed', `A sessão parou de funcionar (${details.reason}).`);
     });
     // Jogos com aviso "deseja sair?" não podem travar o recarregar.
     contents.on('will-prevent-unload', (event) => event.preventDefault());
@@ -259,7 +387,8 @@ export class SessionManager {
 
   private dispose(id: string, entry: OpenSession): void {
     this.open.delete(id);
-    if (this.visibleId === id) this.visibleId = null;
+    clearTimeout(entry.retryTimer);
+    clearTimeout(entry.stableTimer);
     for (const popup of entry.popups) if (!popup.isDestroyed()) popup.destroy();
     if (this.window && !this.window.isDestroyed()) {
       this.window.contentView.removeChildView(entry.view);
@@ -268,6 +397,6 @@ export class SessionManager {
   }
 
   private emit(): void {
-    this.onChange(this.list());
+    this.options.onChange(this.list());
   }
 }

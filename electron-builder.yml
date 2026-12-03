@@ -1,0 +1,27 @@
+appId: com.crazycowgaming.ccglauncher
+productName: ccgLauncher
+copyright: Crazy Cow Gaming
+directories:
+  output: dist
+  buildResources: resources
+# Só o build entra no pacote; código-fonte e testes ficam de fora.
+files:
+  - out/**
+  - package.json
+  # Ícone lido em tempo de execução pela janela e pela bandeja.
+  - resources/icon.png
+asarUnpack:
+  - resources/icon.png
+win:
+  target: nsis
+  icon: resources/icon.png
+nsis:
+  # Um clique, instalado só para o usuário atual (não pede administrador).
+  oneClick: true
+  perMachine: false
+  createDesktopShortcut: always
+  shortcutName: ccgLauncher
+  artifactName: ccgLauncher-Setup-${version}.${ext}
+  # Desinstalar não apaga bibliotecas e logins.
+  deleteAppDataOnUninstall: false
+publish: null

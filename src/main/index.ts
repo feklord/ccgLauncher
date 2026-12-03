@@ -1,21 +1,60 @@
-import { app, BrowserWindow, dialog, shell } from 'electron';
+import { app, BrowserWindow, dialog, shell, type Tray } from 'electron';
 import { join } from 'node:path';
+import iconPath from '../../resources/icon.png?asset';
 import { IpcChannels } from '../shared/ipc';
 import { registerIpcHandlers } from './ipc';
 import { LibraryStore } from './library-store';
+import { createLogger } from './logger';
+import { showNotice } from './notifications';
 import { isAppUrl, isSafeExternalUrl } from './security';
 import { SessionManager } from './session-manager';
 import { SessionStore } from './session-store';
 import { SettingsStore } from './settings-store';
+import { createTray } from './tray';
 
 let mainWindow: BrowserWindow | null = null;
 let sessions: SessionManager | null = null;
+/** Referência global: sem ela o ícone da bandeja é coletado e some. */
+let tray: Tray | null = null;
+/** true quando o usuário (ou o sistema) pediu para encerrar de verdade. */
+let quitting = false;
+let trayNoticeShown = false;
 
-function openMainWindow(manager: SessionManager): void {
-  mainWindow = createMainWindow();
-  manager.attach(mainWindow);
-  mainWindow.on('closed', () => {
+function showMainWindow(): void {
+  if (!mainWindow) return;
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  mainWindow.show();
+  mainWindow.focus();
+}
+
+function openMainWindow(manager: SessionManager, settings: SettingsStore): void {
+  const win = createMainWindow();
+  mainWindow = win;
+  manager.attach(win);
+  win.on('close', (event) => {
+    // Sem bandeja não há como reabrir: nesse caso fecha de verdade.
+    if (!quitting && tray && settings.get().closeAction === 'tray') {
+      event.preventDefault();
+      win.hide();
+      announceTray();
+      return;
+    }
+    manager.detach();
+  });
+  // Desligar ou sair do Windows não passa por 'before-quit'.
+  win.on('session-end', () => void manager.flush());
+  win.on('closed', () => {
     mainWindow = null;
+  });
+}
+
+/** Na primeira vez em que a janela some, avisa onde o app foi parar. */
+function announceTray(): void {
+  if (trayNoticeShown || process.platform !== 'win32') return;
+  trayNoticeShown = true;
+  tray?.displayBalloon({
+    title: 'ccgLauncher continua aberto',
+    content: 'As sessões seguem rodando. Para encerrar, clique com o botão direito no ícone.',
   });
 }
 
@@ -27,7 +66,8 @@ function createMainWindow(): BrowserWindow {
     minHeight: 600,
     show: false,
     title: 'ccgLauncher',
-    backgroundColor: '#12141a',
+    backgroundColor: '#120d1f',
+    icon: iconPath,
     autoHideMenuBar: true,
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
@@ -70,27 +110,48 @@ function createMainWindow(): BrowserWindow {
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
-  app.on('second-instance', () => {
-    if (!mainWindow) return;
-    if (mainWindow.isMinimized()) mainWindow.restore();
-    mainWindow.focus();
-  });
+  app.on('second-instance', showMainWindow);
+
+  // Identidade no Windows: agrupa na barra de tarefas e assina os avisos da bandeja.
+  app.setAppUserModelId('com.crazycowgaming.ccglauncher');
 
   void app.whenReady().then(() => {
+    const dataDir = app.getPath('userData');
+    const logDir = join(dataDir, 'logs');
+    const log = createLogger(logDir);
+    log(`app iniciado, versao ${app.getVersion()}`);
+    // 'Monitor' só observa: não muda o que o Electron faz depois do erro.
+    process.on('uncaughtExceptionMonitor', (error) => log(`erro nao tratado: ${error.stack}`));
+    app.on('child-process-gone', (_event, details) =>
+      log(`processo encerrado: ${details.type} (${details.reason})`),
+    );
+
     let manager: SessionManager;
     let settings: SettingsStore;
     try {
-      const dataDir = app.getPath('userData');
       const library = new LibraryStore(join(dataDir, 'library.json'));
       const store = new SessionStore(join(dataDir, 'sessions.json'));
-      manager = new SessionManager(store, library, (list) => {
-        if (mainWindow && !mainWindow.isDestroyed()) {
-          mainWindow.webContents.send(IpcChannels.sessionsChanged, list);
-        }
+      const preferences = new SettingsStore(join(dataDir, 'settings.json'));
+      settings = preferences;
+      manager = new SessionManager(store, library, {
+        onChange: (list) => {
+          if (mainWindow && !mainWindow.isDestroyed()) {
+            mainWindow.webContents.send(IpcChannels.sessionsChanged, list);
+          }
+        },
+        autoRecover: () => preferences.get().autoRecover,
+        log,
+        needsAttention: (id, title, body) => {
+          // Com a janela em uso, o aviso na própria tela basta.
+          if (mainWindow?.isFocused()) return;
+          showNotice(title, body, () => {
+            showMainWindow();
+            mainWindow?.webContents.send(IpcChannels.sessionsReveal, id);
+          });
+        },
       });
-      settings = new SettingsStore(join(dataDir, 'settings.json'));
       manager.purgeDeleted();
-      registerIpcHandlers(library, store, manager, settings);
+      registerIpcHandlers(library, store, manager, settings, logDir);
     } catch (error) {
       dialog.showErrorBox(
         'ccgLauncher',
@@ -100,21 +161,28 @@ if (!app.requestSingleInstanceLock()) {
       return;
     }
     sessions = manager;
-    openMainWindow(manager);
+    try {
+      tray = createTray(iconPath, showMainWindow, () => app.quit());
+    } catch (error) {
+      log(`nao foi possivel criar o icone da bandeja: ${String(error)}`);
+    }
+    openMainWindow(manager, settings);
     try {
       manager.restore(settings.get().restore);
     } catch (error) {
-      console.error('Não foi possível reabrir as sessões', error);
+      log(`nao foi possivel reabrir as sessoes: ${String(error)}`);
     }
 
     app.on('activate', () => {
-      if (BrowserWindow.getAllWindows().length === 0) openMainWindow(manager);
+      if (BrowserWindow.getAllWindows().length === 0) openMainWindow(manager, settings);
+      else showMainWindow();
     });
   });
 
   // Antes de sair, garante que cookies e local storage das sessões foram gravados.
   let flushed = false;
   app.on('before-quit', (event) => {
+    quitting = true;
     if (flushed || !sessions) return;
     event.preventDefault();
     void sessions

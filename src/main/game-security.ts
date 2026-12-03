@@ -16,14 +16,25 @@ const ALLOWED_PERMISSIONS = new Set(['clipboard-sanitized-write', 'fullscreen'])
 
 const configured = new WeakSet<Session>();
 
-/** Nega permissões (câmera, microfone, localização etc.) e downloads. */
-export function hardenGameSession(ses: Session): void {
+/**
+ * Nega permissões (câmera, microfone, localização etc.) e downloads. Notificações
+ * dependem do que o usuário escolheu para o jogo, consultado a cada pedido, e só
+ * valem para o site do próprio jogo (não para anúncios em quadros de terceiros).
+ */
+export function hardenGameSession(ses: Session, notifyingUrl: () => string | null): void {
   if (configured.has(ses)) return;
   configured.add(ses);
-  ses.setPermissionRequestHandler((_wc, permission, callback) =>
-    callback(ALLOWED_PERMISSIONS.has(permission)),
+  const allows = (permission: string, requester: string) => {
+    if (ALLOWED_PERMISSIONS.has(permission)) return true;
+    const game = permission === 'notifications' ? notifyingUrl() : null;
+    return game !== null && sameOrigin(game, requester);
+  };
+  ses.setPermissionRequestHandler((_wc, permission, callback, details) =>
+    callback(allows(permission, details.requestingUrl)),
   );
-  ses.setPermissionCheckHandler((_wc, permission) => ALLOWED_PERMISSIONS.has(permission));
+  ses.setPermissionCheckHandler((_wc, permission, requestingOrigin) =>
+    allows(permission, requestingOrigin),
+  );
   ses.on('will-download', (event) => event.preventDefault());
 }
 

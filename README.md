@@ -2,7 +2,9 @@
 
 Launcher desktop para jogos idle e browser games, com várias sessões isoladas por jogo.
 
-> Status: **Etapas 1 (Fundação), 2 (Biblioteca) e 3 (Sessões)** concluídas. Próxima: Etapa 4 (Estabilidade).
+> Status: **Etapas 1 a 5** concluídas.
+
+Para quem só vai usar o app: [guia de uso](docs/GUIA.md).
 
 ## Requisitos
 
@@ -37,18 +39,61 @@ Se o PowerShell disser que a execução de scripts está desabilitada, use `npm.
 - Sessões abertas continuam rodando em segundo plano enquanto o app estiver aberto.
 - Ao iniciar, o app reabre as sessões que estavam abertas. Em **Configurações** dá para escolher
   reabrir só a última usada ou nenhuma.
-- **Expandir jogo** recolhe o menu e a lista de sessões; **Mostrar menu** volta. A escolha é lembrada.
+- As sessões abertas aparecem em **grade**, até quatro por vez; com mais de quatro, a aba escolhida
+  define a página. Na grade o jogo é reduzido para caber.
+- **Ampliar** (no painel) ou **Ver uma** mostra uma sessão só. O botão **+** cria outra sem sair da tela.
+- **Expandir jogo** recolhe o menu lateral; **Mostrar menu** volta. As escolhas são lembradas.
 - **Fechar** libera a memória e mantém o login. **Excluir** apaga a sessão e os dados dela.
 - Remover um jogo da biblioteca também exclui as sessões dele.
 - Os metadados ficam em `%APPDATA%\ccgLauncher\sessions.json`; os dados de navegação, em
   `%APPDATA%\ccgLauncher\Partitions\`.
+
+## Estabilidade
+
+- Sessão que não carrega ou trava é recarregada sozinha (dá para desligar em **Configurações**).
+- A tela de Sessões mostra a memória aproximada do app e de cada sessão.
+- Erros ficam em `%APPDATA%\ccgLauncher\logs\ccglauncher.log`.
+
+## Notificações
+
+- Cada jogo tem a opção **Permitir notificações deste jogo** (ligada por padrão).
+- Ligada: o site do jogo pode mostrar notificações, e o app avisa quando uma sessão dele para e não vai
+  se recuperar sozinha, se a janela não estiver em uso. Clicar no aviso abre a sessão.
+- As notificações aparecem na versão instalada; em `npm run dev` o Windows pode não mostrá-las.
+
+## Ícone
+
+O ícone provisório (vaquinha) está em `resources/icon.png`. Para trocar, substitua o arquivo por um
+PNG quadrado de 256 px ou mais. `resources/icon.svg` é o desenho original.
+
+## Bandeja do sistema
+
+- O **X** da janela esconde o app na bandeja (perto do relógio) e as sessões continuam rodando.
+- Clique no ícone para reabrir. Botão direito > **Sair** encerra de vez.
+- Em **Configurações** dá para fazer o X encerrar o app, ou encerrar pelo botão **Encerrar ccgLauncher**.
+- Continuar rodando não garante progresso se o jogo depender de conexão ou de a tela estar visível.
 
 ### Limitações conhecidas
 
 - Sites que guardam o login só em cookie temporário (que expira ao fechar o navegador) pedirão login
   de novo após reiniciar o app.
 - O Google pode recusar login em navegadores embutidos.
-- Downloads, câmera, microfone, localização e notificações dos jogos estão bloqueados.
+- Downloads, câmera, microfone e localização dos jogos estão bloqueados.
+
+## Instalador para Windows
+
+```powershell
+npm.cmd run dist
+```
+
+Gera `dist\ccgLauncher-Setup-<versão>.exe`. Quem recebe só precisa executar o arquivo; não precisa de
+Node. A instalação é para o usuário atual, cria atalho na área de trabalho e não leva nenhum dado seu.
+
+O instalador não tem assinatura digital: o Windows mostra "O Windows protegeu o computador"
+(**Mais informações** > **Executar assim mesmo**). Desinstalar mantém biblioteca e logins em
+`%APPDATA%\ccgLauncher`.
+
+O app instalado e o `npm run dev` usam a mesma pasta de dados: feche um antes de abrir o outro.
 
 ## Scripts
 

@@ -9,9 +9,9 @@ export interface Sessions {
 }
 
 /** Lista de sessões, atualizada pelos avisos do processo principal. */
-export function useSessions(onRestored: (sessionId: string) => void): Sessions {
+export function useSessions(onShow: (sessionId: string) => void): Sessions {
   // Guardado em ref: a inscrição abaixo roda só uma vez.
-  const restored = useRef(onRestored);
+  const show = useRef(onShow);
   const [state, setState] = useState<Sessions>({
     sessions: [],
     warning: null,
@@ -25,11 +25,12 @@ export function useSessions(onRestored: (sessionId: string) => void): Sessions {
       changed = true;
       setState((s) => ({ ...s, sessions }));
     });
+    const unreveal = window.ccg.sessions.onReveal((id) => show.current(id));
     window.ccg.sessions
       .list()
       .then((snapshot) => {
         if (!alive) return;
-        if (snapshot.restoredId) restored.current(snapshot.restoredId);
+        if (snapshot.restoredId) show.current(snapshot.restoredId);
         setState((s) => ({
           ...s,
           // Um aviso que chegou antes da resposta é mais novo que ela.
@@ -43,6 +44,7 @@ export function useSessions(onRestored: (sessionId: string) => void): Sessions {
     return () => {
       alive = false;
       unsubscribe();
+      unreveal();
     };
   }, []);
 
