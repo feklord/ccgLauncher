@@ -1,6 +1,6 @@
 # Manual do ccgLauncher
 
-Vale para a versão **0.8.1**.
+Vale para a versão **0.8.2**.
 
 O ccgLauncher abre jogos idle e de navegador em um só app, com várias contas ao mesmo tempo.
 
@@ -199,8 +199,8 @@ Em **Configurações > Aparência** escolha entre roxo (padrão), azul, ciano, v
 rosa e cinza. Vale na hora, sem reiniciar.
 
 A vaquinha muda junto: no topo do menu, na janela, na bandeja e nos atalhos da área de trabalho, do
-menu Iniciar e fixados na barra de tarefas. O Windows pode levar alguns instantes para redesenhar um
-atalho. O arquivo do instalador e o executável continuam com a vaquinha roxa. No Linux, o ícone do
+menu Iniciar e fixados na barra de tarefas, além do botão do app aberto na barra de tarefas. O
+Windows pode levar alguns instantes para redesenhar um atalho. O arquivo do instalador e o executável continuam com a vaquinha roxa. No Linux, o ícone do
 menu só muda no pacote do Arch; no AppImage mudam a janela e a bandeja.
 
 ## Grupos de sessões

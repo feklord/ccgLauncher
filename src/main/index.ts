@@ -17,7 +17,7 @@ import { SettingsStore } from './settings-store';
 import { watchShortcuts } from './shortcuts';
 import { DEFAULT_SETTINGS } from '../shared/settings';
 import type { TabShortcut } from '../shared/tabs';
-import type { ThemeName } from '../shared/theme';
+import { APP_ID, type ThemeName } from '../shared/theme';
 import { createTray } from './tray';
 import { createUpdates, type Updates } from './updates';
 import { windowColors } from './window-theme';
@@ -170,7 +170,7 @@ if (!app.requestSingleInstanceLock()) {
   app.on('second-instance', showMainWindow);
 
   // Identidade no Windows: agrupa na barra de tarefas e assina os avisos da bandeja.
-  app.setAppUserModelId('com.crazycowgaming.ccglauncher');
+  app.setAppUserModelId(APP_ID);
 
   // true depois que cookies e local storage das sessões foram gravados.
   let flushed = false;

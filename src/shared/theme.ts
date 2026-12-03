@@ -97,3 +97,12 @@ export function paletteOf(theme: ThemeName): Palette {
 /** `bgElev` vira `--bg-elev`. */
 export const cssVariable = (key: string): string =>
   `--${key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}`;
+
+export const APP_ID = 'com.crazycowgaming.ccglauncher';
+
+/**
+ * Identidade na barra de tarefas do Windows. Com a mesma identidade, o Windows insiste no ícone que
+ * já conhece; cada cor ganha a sua, e os atalhos recebem a mesma.
+ */
+export const appIdFor = (theme: ThemeName): string =>
+  theme === 'roxo' ? APP_ID : `${APP_ID}.${theme}`;

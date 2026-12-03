@@ -5,6 +5,7 @@ interface Link {
   target: string;
   icon?: string;
   iconIndex?: number;
+  appUserModelId?: string;
 }
 
 /** A parte do `shell` do Electron usada aqui; os testes passam uma falsa. */
@@ -14,14 +15,15 @@ export interface LinkApi<T extends Link> {
 }
 
 /**
- * Troca o ícone dos atalhos do Windows que abrem este executável; os de outros programas não são
- * tocados. Devolve quantos mudaram.
+ * Troca o ícone e a identidade dos atalhos do Windows que abrem este executável; os de outros
+ * programas não são tocados. Devolve quantos mudaram.
  */
 export function updateWindowsShortcuts<T extends Link>(
   links: LinkApi<T>,
   folders: string[],
   executable: string,
   icon: string,
+  appId: string,
 ): number {
   let changed = 0;
   for (const folder of folders) {
@@ -32,8 +34,18 @@ export function updateWindowsShortcuts<T extends Link>(
       try {
         const link = links.readShortcutLink(path);
         if (link.target.toLowerCase() !== executable.toLowerCase()) continue;
-        if (link.icon?.toLowerCase() === icon.toLowerCase()) continue;
-        if (links.writeShortcutLink(path, 'update', { ...link, icon, iconIndex: 0 })) changed++;
+        if (link.icon?.toLowerCase() === icon.toLowerCase() && link.appUserModelId === appId) {
+          continue;
+        }
+        if (
+          links.writeShortcutLink(path, 'update', {
+            target: link.target,
+            icon,
+            iconIndex: 0,
+            appUserModelId: appId,
+          } as T)
+        )
+          changed++;
       } catch {
         // Atalho ilegível ou protegido: segue para o próximo.
       }

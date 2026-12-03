@@ -33,6 +33,7 @@ test('só os atalhos do próprio app trocam de ícone', () => {
       [folder, join(folder, 'nao-existe')],
       'c:\\app\\ccglauncher.exe',
       'azul.ico',
+      'app.azul',
     );
   expect(run()).toBe(1);
   expect(run()).toBe(0);
