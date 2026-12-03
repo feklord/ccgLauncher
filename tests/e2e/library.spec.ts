@@ -24,17 +24,17 @@ test('cadastra, edita, mantém após reiniciar e remove um jogo', async () => {
   await win.getByLabel('Nome').fill('PokeIdle');
   await win.getByLabel('Endereço (URL)').fill('pokeidle.io/app');
   await win.getByRole('button', { name: 'Salvar' }).click();
-  await expect(win.getByRole('listitem')).toContainText('https://pokeidle.io/app');
+  await expect(win.locator('.game-card')).toContainText('https://pokeidle.io/app');
 
   await win.getByRole('button', { name: 'Editar PokeIdle' }).click();
   await win.getByLabel('Nome').fill('PokeIdle 2');
   await win.getByRole('button', { name: 'Salvar' }).click();
-  await expect(win.getByRole('listitem')).toContainText('PokeIdle 2');
+  await expect(win.locator('.game-card')).toContainText('PokeIdle 2');
 
   await app.close();
   app = await launch();
   win = await app.firstWindow();
-  await expect(win.getByRole('listitem')).toContainText('PokeIdle 2');
+  await expect(win.locator('.game-card')).toContainText('PokeIdle 2');
 
   await win.getByRole('button', { name: 'Remover PokeIdle 2' }).click();
   await win.getByRole('dialog').getByRole('button', { name: 'Remover' }).click();
@@ -77,7 +77,7 @@ test('escolhe um ícone a partir de um arquivo', async () => {
   await win.getByRole('button', { name: 'Escolher ícone…' }).click();
   await expect(win.getByRole('button', { name: 'Remover ícone' })).toBeVisible();
   await win.getByRole('button', { name: 'Salvar' }).click();
-  await expect(win.getByRole('listitem').locator('img')).toHaveAttribute(
+  await expect(win.locator('.game-card').locator('img')).toHaveAttribute(
     'src',
     /^data:image\/png;base64,/,
   );
@@ -86,7 +86,7 @@ test('escolhe um ícone a partir de um arquivo', async () => {
 test('o atalho adiciona o PokeIdle, e a barra abre o formulário de novo jogo', async () => {
   const win = await app.firstWindow();
   await win.getByRole('button', { name: 'Adicionar PokeIdle' }).click();
-  await expect(win.getByRole('listitem')).toContainText('https://pokeidle.io/app');
+  await expect(win.locator('.game-card')).toContainText('https://pokeidle.io/app');
   await win.getByRole('button', { name: 'Sessões' }).click();
   await win.getByRole('button', { name: 'Novo jogo' }).click();
   await expect(win.getByRole('dialog', { name: 'Adicionar jogo' })).toBeVisible();

@@ -1,5 +1,8 @@
-import { app, ipcMain, shell, type IpcMainInvokeEvent } from 'electron';
+import { app, BrowserWindow, clipboard, ipcMain, shell, type IpcMainInvokeEvent } from 'electron';
 import { mkdirSync } from 'node:fs';
+import { release } from 'node:os';
+import { environmentText, isFeedbackKind, issueUrl } from '../shared/feedback';
+import { exportBackup, importBackup } from './backup-files';
 import {
   IpcChannels,
   type AppInfo,
@@ -9,6 +12,7 @@ import {
 } from '../shared/ipc';
 import { parseBounds } from '../shared/session';
 import type { MemoryMode } from '../shared/settings';
+import type { ThemeName } from '../shared/theme';
 import { pickIcon } from './icon';
 import type { LibraryStore, SaveResult } from './library-store';
 import { restartApp } from './memory-mode';
@@ -43,6 +47,7 @@ export function registerIpcHandlers(
   logDir: string,
   activeMemoryMode: MemoryMode,
   updates: Updates,
+  themeChanged: (theme: ThemeName) => void,
 ): void {
   handle(IpcChannels.getAppInfo, (): AppInfo => ({
     name: app.getName(),
@@ -95,6 +100,42 @@ export function registerIpcHandlers(
     sessions.place(id, parseBounds(bounds), fit === true),
   );
   handle(IpcChannels.sessionsReorder, (_event, ids) => sessions.reorder(ids));
+  handle(IpcChannels.sessionsGroups, () => sessionStore.groups());
+  handle(IpcChannels.sessionsSaveGroup, (_event, name, ids) => {
+    sessionStore.saveGroup(name, ids);
+    return sessionStore.groups();
+  });
+  handle(IpcChannels.sessionsDeleteGroup, (_event, id) => {
+    sessionStore.deleteGroup(id);
+    return sessionStore.groups();
+  });
+
+  const ownerOf = (event: IpcMainInvokeEvent): BrowserWindow => {
+    const win = BrowserWindow.fromWebContents(event.sender);
+    if (!win) throw new Error('Janela não encontrada');
+    return win;
+  };
+  handle(IpcChannels.backupSave, (event) => exportBackup(ownerOf(event), library, sessionStore));
+  handle(IpcChannels.backupRestore, async (event) => {
+    const result = await importBackup(ownerOf(event), library, sessionStore);
+    // Mesmo com erro no meio, mostra o que entrou.
+    if (result.status !== 'cancelled') {
+      event.sender.send(IpcChannels.libraryChanged, library.list());
+      sessions.refresh();
+    }
+    return result;
+  });
+
+  const environment = () => ({
+    version: app.getVersion(),
+    platform: process.platform,
+    system: release(),
+  });
+  // Endereço fixo: a interface só escolhe o tipo.
+  handle(IpcChannels.feedbackOpen, async (_event, kind) => {
+    if (isFeedbackKind(kind)) await shell.openExternal(issueUrl(kind, environment()));
+  });
+  handle(IpcChannels.feedbackCopy, () => clipboard.writeText(environmentText(environment())));
   handle(IpcChannels.sessionsSetActive, (_event, id) => sessions.setActive(id));
 
   handle(IpcChannels.settingsGet, () => ({
@@ -102,6 +143,12 @@ export function registerIpcHandlers(
     warning: settings.warning,
     activeMemoryMode,
   }));
+  handle(IpcChannels.settingsSetTheme, (_event, theme) => {
+    const saved = settings.setTheme(theme);
+    themeChanged(saved.theme);
+    return saved;
+  });
+  handle(IpcChannels.settingsSetHibernate, (_event, minutes) => settings.setHibernate(minutes));
   handle(IpcChannels.settingsSetMemoryMode, (_event, mode) => settings.setMemoryMode(mode));
   handle(IpcChannels.restart, () => void setImmediate(restartApp));
   handle(IpcChannels.settingsSetRestore, (_event, mode) => settings.setRestore(mode));

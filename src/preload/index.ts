@@ -20,8 +20,18 @@ const api: CcgApi = {
       return () => void ipcRenderer.removeListener(IpcChannels.libraryChanged, handler);
     },
   },
+  backup: {
+    save: () => ipcRenderer.invoke(IpcChannels.backupSave),
+    restore: () => ipcRenderer.invoke(IpcChannels.backupRestore),
+  },
+  feedback: {
+    open: (kind) => ipcRenderer.invoke(IpcChannels.feedbackOpen, kind),
+    copy: () => ipcRenderer.invoke(IpcChannels.feedbackCopy),
+  },
   settings: {
     get: () => ipcRenderer.invoke(IpcChannels.settingsGet),
+    setHibernate: (minutes) => ipcRenderer.invoke(IpcChannels.settingsSetHibernate, minutes),
+    setTheme: (theme) => ipcRenderer.invoke(IpcChannels.settingsSetTheme, theme),
     setMemoryMode: (mode) => ipcRenderer.invoke(IpcChannels.settingsSetMemoryMode, mode),
     setRestore: (mode) => ipcRenderer.invoke(IpcChannels.settingsSetRestore, mode),
     setAutoRecover: (value) => ipcRenderer.invoke(IpcChannels.settingsSetAutoRecover, value),
@@ -52,6 +62,9 @@ const api: CcgApi = {
     zoom: (id, step) => ipcRenderer.invoke(IpcChannels.sessionsZoom, id, step),
     clearData: (id, what) => ipcRenderer.invoke(IpcChannels.sessionsClearData, id, what),
     reorder: (ids) => ipcRenderer.invoke(IpcChannels.sessionsReorder, ids),
+    groups: () => ipcRenderer.invoke(IpcChannels.sessionsGroups),
+    saveGroup: (name, ids) => ipcRenderer.invoke(IpcChannels.sessionsSaveGroup, name, ids),
+    deleteGroup: (id) => ipcRenderer.invoke(IpcChannels.sessionsDeleteGroup, id),
     onShortcut: (listener) => {
       const handler = (_event: unknown, shortcut: Parameters<typeof listener>[0]) =>
         listener(shortcut);

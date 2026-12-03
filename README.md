@@ -48,6 +48,8 @@ cada jogo (a bolinha verde indica que está rodando). As sessões ficam em abas 
 - **Limpar dados:** limpar o cache (mantém o login) ou apagar tudo (sai da conta).
 - Com a biblioteca vazia, **Adicionar PokeIdle** cadastra o jogo num clique.
 - Na primeira vez que você fecha a janela, o app pergunta se deve minimizar ou encerrar.
+- **Cores:** 8 paletas em Configurações > Aparência; a vaquinha acompanha.
+- **Grupos, backup e hibernação:** veja o [manual](docs/MANUAL.md).
 
 ## Sessões
 
@@ -81,7 +83,8 @@ cada jogo (a bolinha verde indica que está rodando). As sessões ficam em abas 
 ## Ícone
 
 O ícone provisório (vaquinha) está em `resources/icon.png`. Para trocar, substitua o arquivo por um
-PNG quadrado de 256 px ou mais. `resources/icon.svg` é o desenho original.
+PNG quadrado de 256 px ou mais. `resources/icon.svg` é o desenho original. As versões de cada cor em
+`resources/icons/` são geradas dele com `node tools/make-icons.mjs`.
 
 ## Bandeja do sistema
 
@@ -170,6 +173,7 @@ src/
   preload/     Ponte mínima e tipada exposta como window.ccg
   renderer/    Interface React (sem acesso ao Node)
   shared/      Tipos e nomes de canais IPC usados pelos três lados
+tools/         Gerador dos ícones coloridos
 tests/         Testes Playwright (unit/ e e2e/)
 docs/          Decisões de arquitetura
 ```

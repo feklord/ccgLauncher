@@ -1,4 +1,4 @@
-import logo from '../../../../resources/icon.png';
+import { useLogo } from '../theme';
 import type { Game } from '../../../shared/library';
 import type { SessionState } from '../../../shared/session';
 import { GameIcon } from './GameIcon';
@@ -29,6 +29,8 @@ export function Dock({ view, games, sessions, onNavigate, onPlay, onAddGame }: P
       <Icon name={icon} />
     </button>
   );
+
+  const logo = useLogo();
 
   return (
     <aside className="dock">

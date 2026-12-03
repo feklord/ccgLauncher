@@ -105,6 +105,16 @@ tira uma sessão da lista, encerrar o app não. A preferência fica em `settings
 - A pergunta do primeiro X usa diálogo nativo, que aparece acima das views dos jogos
   (`closeChosen` em `settings.json`).
 
+## Memória, cores e facilidades (0.8.0)
+
+- Sem sessões abertas, o main pede ao Chromium que solte a memória de reserva
+  (`Memory.simulatePressureNotification` pelo depurador da própria interface).
+- Paletas derivadas do roxo por rotação de matiz (`shared/theme.ts`). O main repinta janela, bandeja
+  e atalhos (`.lnk` no Windows; cópia do `.desktop` no pacote do Arch), só os que abrem o app.
+- Grupos ficam em `sessions.json`. O backup não inclui partitions; a restauração valida o arquivo
+  inteiro antes e só acrescenta. Caminhos vêm de diálogos nativos.
+- Sugestões: a interface escolhe o tipo; o endereço é fixo e leva só versão do app e do sistema.
+
 ## Testes
 
 Os testes de sessão usam um jogo falso em um servidor local; não dependem de sites de terceiros.

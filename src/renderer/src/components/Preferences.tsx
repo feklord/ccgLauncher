@@ -8,8 +8,11 @@ import {
   type RestoreMode,
   type Settings,
 } from '../../../shared/settings';
+import type { HibernateMinutes } from '../../../shared/hibernate';
 import { errorMessage } from '../errors';
+import { applyTheme } from '../theme';
 import { ChoiceSetting } from './ChoiceSetting';
+import { ThemePicker } from './ThemePicker';
 
 const RESTORE: Record<RestoreMode, { label: string; hint: string }> = {
   open: {
@@ -56,7 +59,18 @@ const MEMORY: Record<MemoryMode, { label: string; hint: string }> = {
   },
 };
 
-export function Preferences({ section }: { section: 'general' | 'memory' | 'stability' }) {
+const HIBERNATE_VALUES = ['0', '15', '30', '60'] as const;
+
+const HIBERNATE: Record<(typeof HIBERNATE_VALUES)[number], { label: string; hint: string }> = {
+  '0': { label: 'Nunca', hint: 'Sessões minimizadas continuam rodando.' },
+  '15': { label: 'Depois de 15 minutos', hint: 'O jogo para nela; o login continua salvo.' },
+  '30': { label: 'Depois de 30 minutos', hint: 'O jogo para nela; o login continua salvo.' },
+  '60': { label: 'Depois de 1 hora', hint: 'O jogo para nela; o login continua salvo.' },
+};
+
+type Section = 'general' | 'appearance' | 'memory' | 'stability';
+
+export function Preferences({ section }: { section: Section }) {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [activeMemory, setActiveMemory] = useState<MemoryMode | null>(null);
   const [warning, setWarning] = useState<string | null>(null);
@@ -120,6 +134,17 @@ export function Preferences({ section }: { section: 'general' | 'memory' | 'stab
             </button>
           </p>
         </>
+      ) : section === 'appearance' ? (
+        <ThemePicker
+          selected={settings?.theme ?? null}
+          onChoose={(theme) =>
+            void save(async () => {
+              const saved = await window.ccg.settings.setTheme(theme);
+              applyTheme(saved.theme);
+              return saved;
+            })
+          }
+        />
       ) : section === 'memory' ? (
         <>
           <ChoiceSetting
@@ -144,6 +169,20 @@ export function Preferences({ section }: { section: 'general' | 'memory' | 'stab
               </button>
             </div>
           )}
+          <ChoiceSetting
+            title="Hibernar sessões minimizadas"
+            name="hibernate"
+            values={HIBERNATE_VALUES}
+            options={HIBERNATE}
+            selected={
+              settings
+                ? (String(settings.hibernateMinutes) as (typeof HIBERNATE_VALUES)[number])
+                : null
+            }
+            onChoose={(value) =>
+              void save(() => window.ccg.settings.setHibernate(Number(value) as HibernateMinutes))
+            }
+          />
           <p className="muted">
             Cada sessão aberta é um jogo inteiro rodando. Fechar as que você não usa é o que mais
             libera memória.

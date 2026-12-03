@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { SessionStore } from '../../src/main/session-store';
 import { SettingsStore } from '../../src/main/settings-store';
+import { dueToHibernate } from '../../src/shared/hibernate';
 import { fitZoom, parseBounds } from '../../src/shared/session';
 import { moveTab, neighborTab, tabShortcut } from '../../src/shared/tabs';
 
@@ -120,9 +121,15 @@ test('configurações antigas ganham o padrão da bandeja e valores estranhos s�
     closeChosen: false,
     autoRecover: true,
     memoryMode: 'balanced',
+    hibernateMinutes: 0,
+    theme: 'roxo',
   });
   expect(store.setMemoryMode('turbo').memoryMode).toBe('balanced');
   store.setMemoryMode('saver');
+  expect(store.setHibernate(7).hibernateMinutes).toBe(0);
+  store.setHibernate(30);
+  expect(store.setTheme('dourado').theme).toBe('roxo');
+  store.setTheme('azul');
   expect(store.setCloseAction('explodir').closeAction).toBe('tray');
   store.setCloseAction('quit');
   store.setAutoRecover('nao');
@@ -133,6 +140,8 @@ test('configurações antigas ganham o padrão da bandeja e valores estranhos s�
     closeChosen: true,
     autoRecover: false,
     memoryMode: 'saver',
+    hibernateMinutes: 30,
+    theme: 'azul',
   });
 });
 
@@ -140,4 +149,14 @@ test('o zoom da grade reduz o jogo sem ampliar nem sumir', () => {
   expect(fitZoom({ x: 0, y: 0, width: 600, height: 350 })).toBe(0.5);
   expect(fitZoom({ x: 0, y: 0, width: 1600, height: 900 })).toBe(1);
   expect(fitZoom({ x: 0, y: 0, width: 100, height: 100 })).toBe(0.45);
+});
+
+test('só hibernam sessões minimizadas além do prazo, e nunca com a opção desligada', () => {
+  const since = new Map([
+    ['velha', 0],
+    ['nova', 10 * 60_000],
+  ]);
+  expect(dueToHibernate(since, 16 * 60_000, 15)).toEqual(['velha']);
+  expect(dueToHibernate(since, 16 * 60_000, 30)).toEqual([]);
+  expect(dueToHibernate(since, 999 * 60_000, 0)).toEqual([]);
 });

@@ -5,6 +5,11 @@ import globals from 'globals';
 
 export default tseslint.config(
   { ignores: ['out/**', 'dist/**', 'node_modules/**', 'test-results/**', 'playwright-report/**'] },
+  {
+    // Ferramentas de desenvolvimento: Node, com trechos executados dentro de uma página.
+    files: ['tools/**/*.mjs'],
+    languageOptions: { globals: { ...globals.node, ...globals.browser } },
+  },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {

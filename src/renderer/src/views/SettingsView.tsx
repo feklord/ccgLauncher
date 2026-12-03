@@ -1,13 +1,17 @@
 import { useEffect, useState } from 'react';
 import type { AppInfo } from '../../../shared/ipc';
 import type { UpdateState } from '../../../shared/update';
+import { BackupPanel } from '../components/BackupPanel';
+import { FeedbackPanel } from '../components/FeedbackPanel';
 import { Preferences } from '../components/Preferences';
 import { UpdatePanel } from '../components/UpdatePanel';
 
 const SECTIONS = [
   { id: 'general', label: 'Geral' },
+  { id: 'appearance', label: 'Aparência' },
   { id: 'memory', label: 'Memória' },
   { id: 'stability', label: 'Estabilidade' },
+  { id: 'backup', label: 'Backup' },
   { id: 'about', label: 'Sobre' },
 ] as const;
 
@@ -42,7 +46,10 @@ export function SettingsView({ section, onSection, updates }: Props) {
             <>
               <About />
               <UpdatePanel state={updates} />
+              <FeedbackPanel />
             </>
+          ) : section === 'backup' ? (
+            <BackupPanel />
           ) : (
             <Preferences section={section} />
           )}

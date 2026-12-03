@@ -4,6 +4,7 @@ import { neighborTab, type TabShortcut } from '../../shared/tabs';
 import { Dock, type ViewId } from './components/Dock';
 import { UpdateButton } from './components/UpdateButton';
 import { useGames } from './useGames';
+import { useHibernation } from './useHibernation';
 import { useFlag } from './usePreference';
 import { activeOf, useSessions } from './useSessions';
 import { useShortcuts } from './useShortcuts';
@@ -32,6 +33,15 @@ export function App() {
   const minimize = (id: string) => {
     setMinimized((set) => new Set([...set, id]));
     if (activeSession === id) setActiveSession(null);
+  };
+  const showOnly = (ids: string[]) => {
+    const wanted = new Set(ids);
+    setMinimized(new Set(sessions.sessions.filter((s) => !wanted.has(s.id)).map((s) => s.id)));
+    setActiveSession(ids[0] ?? null);
+  };
+  const openSettings = (target: SectionId) => {
+    setSection(target);
+    setView('settings');
   };
   const showSession = (id: string) => {
     select(id);
@@ -70,6 +80,7 @@ export function App() {
     if (target) showSession(target.id);
   }
   useShortcuts(shortcut);
+  useHibernation(minimized, sessions.sessions);
 
   function addGame() {
     setAddingGame(true);
@@ -113,6 +124,7 @@ export function App() {
               adding={addingGame}
               onAddingDone={() => setAddingGame(false)}
               onSessionOpened={showSession}
+              onSettings={openSettings}
             />
           )}
           {view === 'sessions' && (
@@ -123,6 +135,7 @@ export function App() {
               onSelect={select}
               minimized={minimized}
               onMinimize={minimize}
+              onShowOnly={showOnly}
               onCloseTab={closeTab}
               updates={updates}
               expanded={wide}

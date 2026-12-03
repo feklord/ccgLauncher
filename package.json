@@ -1,7 +1,7 @@
 {
   "name": "ccglauncher",
   "productName": "ccgLauncher",
-  "version": "0.7.1",
+  "version": "0.8.0",
   "description": "Launcher desktop para jogos idle e browser games com sessões isoladas.",
   "author": "Crazy Cow Gaming",
   "private": true,

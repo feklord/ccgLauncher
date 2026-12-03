@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { cleanGroupName, GROUPS_MAX, sameName, type SessionGroup } from '../shared/groups';
 import { cleanSessionName, cleanZoom, isSessionId, type Session } from '../shared/session';
 import { readJsonSafe, writeJsonAtomic } from './json-file';
 
@@ -12,6 +13,7 @@ interface SessionsFile {
   open: string[];
   /** Última sessão mostrada na tela. */
   lastActive: string | null;
+  groups: SessionGroup[];
 }
 
 /** Metadados das sessões. Não depende do Electron. */
@@ -21,7 +23,13 @@ export class SessionStore {
 
   constructor(private readonly path: string) {
     const loaded = readJsonSafe(path, 'sessões', parseSessions);
-    this.data = loaded.data ?? { sessions: [], pendingDelete: [], open: [], lastActive: null };
+    this.data = loaded.data ?? {
+      sessions: [],
+      pendingDelete: [],
+      open: [],
+      lastActive: null,
+      groups: [],
+    };
     this.warning = loaded.warning;
   }
 
@@ -99,8 +107,36 @@ export class SessionStore {
       pendingDelete: [...this.data.pendingDelete, id],
       open: this.data.open.filter((other) => other !== id),
       lastActive: this.data.lastActive === id ? null : this.data.lastActive,
+      // Grupo que fica sem sessões deixa de existir.
+      groups: this.data.groups
+        .map((g) => ({ ...g, sessions: g.sessions.filter((other) => other !== id) }))
+        .filter((g) => g.sessions.length > 0),
     });
     return true;
+  }
+
+  groups(): SessionGroup[] {
+    return this.data.groups.map((group) => ({ ...group, sessions: [...group.sessions] }));
+  }
+
+  /** Cria, ou substitui o de mesmo nome. Sessões desconhecidas ou repetidas são ignoradas. */
+  saveGroup(name: unknown, sessionIds: unknown): void {
+    const clean = cleanGroupName(name);
+    if (!clean || !Array.isArray(sessionIds)) return;
+    const members = [...new Set<unknown>(sessionIds)].flatMap((id) => this.get(id)?.id ?? []);
+    if (members.length === 0) return;
+    const existing = this.data.groups.find((g) => sameName(g.name, clean));
+    if (!existing && this.data.groups.length >= GROUPS_MAX) return;
+    const group = { id: existing?.id ?? randomUUID(), name: clean, sessions: members };
+    const groups = existing
+      ? this.data.groups.map((g) => (g.id === group.id ? group : g))
+      : [...this.data.groups, group];
+    this.commit({ ...this.data, groups });
+  }
+
+  deleteGroup(id: unknown): void {
+    const groups = this.data.groups.filter((g) => g.id !== id);
+    if (groups.length !== this.data.groups.length) this.commit({ ...this.data, groups });
   }
 
   openIds(): string[] {
@@ -169,5 +205,19 @@ function parseSessions(raw: unknown): SessionsFile {
     pendingDelete: data.pendingDelete,
     open: Array.isArray(data.open) ? data.open.filter(isKnown) : [],
     lastActive: isKnown(data.lastActive) ? data.lastActive : null,
+    groups: parseGroups(data.groups, isKnown),
   };
+}
+
+/** Grupo estranho no arquivo é descartado: não vale a pena recusar as sessões por causa dele. */
+function parseGroups(raw: unknown, isKnown: (id: unknown) => id is string): SessionGroup[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((item: unknown) => {
+    const g = (item ?? {}) as Partial<SessionGroup>;
+    const name = cleanGroupName(g.name);
+    const sessions = Array.isArray(g.sessions) ? g.sessions.filter(isKnown) : [];
+    return typeof g.id === 'string' && name && sessions.length > 0
+      ? [{ id: g.id, name, sessions }]
+      : [];
+  });
 }

@@ -3,9 +3,11 @@ import {
   session as electronSession,
   WebContentsView,
   type BrowserWindow,
+  type ProcessMetric,
   type WebContents,
   type Session,
 } from 'electron';
+import { freemem } from 'node:os';
 import { rmSync } from 'node:fs';
 import { join } from 'node:path';
 import {
@@ -49,6 +51,8 @@ export interface ManagerOptions {
   onChange: (sessions: SessionState[]) => void;
   autoRecover: () => boolean;
   log: Log;
+  /** A última sessão foi fechada há pouco: dá para soltar memória de reserva. */
+  releaseMemory: () => void;
   /** Captura os atalhos do app digitados dentro de um jogo. */
   watchKeys: (contents: WebContents) => void;
   /** A página de um jogo sem ícone anunciou o dela. */
@@ -56,6 +60,16 @@ export interface ManagerOptions {
   /** Uma sessão parou e não vai se recuperar sozinha. */
   needsAttention: (sessionId: string, title: string, body: string) => void;
 }
+
+/** Os processos dos jogos levam cerca de 30 s para sair depois de fechados. */
+const RELEASE_AFTER_MS = 35_000;
+
+/**
+ * Memória própria do processo, em KB. O conjunto de trabalho conta várias vezes o que os processos
+ * compartilham; só o usamos onde a medida exata não existe (fora do Windows).
+ */
+const ownMemory = (metric: ProcessMetric) =>
+  metric.memory.privateBytes ?? metric.memory.workingSetSize;
 
 /** Erro -3 do Chromium: navegação interrompida por outra; não é falha. */
 const ERR_ABORTED = -3;
@@ -66,6 +80,7 @@ export class SessionManager {
   /** Partitions usadas nesta execução, para gravar tudo antes de sair. */
   private readonly used = new Set<string>();
   private window: BrowserWindow | null = null;
+  private releaseTimer?: NodeJS.Timeout;
   /** Sessão reaberta na inicialização que a interface deve mostrar. */
   private restored: string | null = null;
   private bounds: ViewBounds = { x: 0, y: 0, width: 1024, height: 700 };
@@ -215,10 +230,15 @@ export class SessionManager {
     for (const [id, entry] of this.open) {
       const pid = entry.view.webContents.getOSProcessId();
       const found = metrics.find((metric) => metric.pid === pid);
-      if (found) sessions[id] = toMb(found.memory.workingSetSize);
+      if (found) sessions[id] = toMb(ownMemory(found));
     }
-    const total = metrics.reduce((sum, metric) => sum + metric.memory.workingSetSize, 0);
-    return { sessions, totalMb: toMb(total) };
+    const total = metrics.reduce((sum, metric) => sum + ownMemory(metric), 0);
+    return { sessions, totalMb: toMb(total), freeMb: toMb(freemem() / 1024) };
+  }
+
+  /** A lista mudou por fora (backup restaurado): avisa a interface. */
+  refresh(): void {
+    this.emit();
   }
 
   rename(id: unknown, name: unknown): void {
@@ -468,7 +488,15 @@ export class SessionManager {
     if (!entry.view.webContents.isDestroyed()) entry.view.webContents.close();
   }
 
+  private scheduleRelease(): void {
+    clearTimeout(this.releaseTimer);
+    if (this.open.size > 0 || this.used.size === 0) return;
+    this.releaseTimer = setTimeout(() => this.options.releaseMemory(), RELEASE_AFTER_MS);
+    this.releaseTimer.unref();
+  }
+
   private emit(): void {
+    this.scheduleRelease();
     this.options.onChange(this.list());
   }
 }

@@ -1,4 +1,5 @@
 const PATHS = {
+  groups: 'M12 3l9 5-9 5-9-5zM3 13l9 5 9-5',
   reload: 'M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7',
   maximize: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',
   grid: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',

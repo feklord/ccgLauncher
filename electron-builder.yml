@@ -10,8 +10,11 @@ files:
   - package.json
   # Ícone lido em tempo de execução pela janela e pela bandeja.
   - resources/icon.png
+  # Um ícone por paleta de cores (janela, bandeja e atalhos).
+  - resources/icons/**
 asarUnpack:
   - resources/icon.png
+  - resources/icons/**
 win:
   target: nsis
   icon: resources/icon.png

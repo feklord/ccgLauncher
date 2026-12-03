@@ -7,6 +7,10 @@
   --muted: #9d93bb;
   --accent: #a974ff;
   --on-accent: #170b30;
+  /* Cores que mudam com a paleta; os valores aqui são os do roxo (ver shared/theme.ts). */
+  --primary-from: #bd8cff;
+  --primary-to: #9257f5;
+  --dock-top: #2a1d4f;
   --ok: #5fdc9a;
   --danger: #ff6f86;
   color-scheme: dark;
@@ -366,7 +370,7 @@ input:focus-visible {
 }
 
 .button.primary {
-  background: linear-gradient(135deg, #bd8cff, #9257f5);
+  background: linear-gradient(135deg, var(--primary-from), var(--primary-to));
 }
 
 .pick-list .button {
@@ -558,7 +562,7 @@ input:focus-visible {
   gap: 10px;
   min-height: 0;
   padding: 10px 0;
-  background: linear-gradient(180deg, #2a1d4f, var(--bg-elev) 40%);
+  background: linear-gradient(180deg, var(--dock-top), var(--bg-elev) 40%);
   border-right: 1px solid var(--border);
 }
 
@@ -1138,4 +1142,133 @@ input:focus-visible {
 
 .tab-close:focus-visible {
   outline: 2px solid var(--accent);
+}
+
+.chip.low {
+  border-color: #e8b75a;
+  color: #e8b75a;
+}
+
+.swatches {
+  align-self: stretch;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+}
+
+.setting .swatch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.setting .swatch:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--bg-hover);
+}
+
+.swatch input {
+  position: absolute;
+  opacity: 0;
+}
+
+.swatch:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+}
+
+.swatch-color {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+}
+
+.guide {
+  margin-bottom: 20px;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-elev);
+}
+
+.guide ol {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 10px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style-position: inside;
+}
+
+.guide li {
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.guide li.current {
+  border-color: var(--accent);
+  background: var(--bg-hover);
+}
+
+.guide li.done {
+  opacity: 0.6;
+}
+
+.guide li.done strong {
+  text-decoration: line-through;
+}
+
+.guide li span {
+  display: block;
+  margin-top: 4px;
+}
+
+.group-list {
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.group-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.group-members {
+  max-height: 180px;
+  overflow: auto;
+  margin: 0 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.modal .group-members label {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0;
+}
+
+.modal .group-members input {
+  width: auto;
+  accent-color: var(--accent);
+}
+
+.setting > h2 {
+  margin: 0 0 8px;
+}
+
+.setting.feedback {
+  margin-top: 24px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
 }

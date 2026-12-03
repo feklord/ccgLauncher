@@ -1,6 +1,6 @@
 # Manual do ccgLauncher
 
-Vale para a versão **0.7.1**.
+Vale para a versão **0.8.0**.
 
 O ccgLauncher abre jogos idle e de navegador em um só app, com várias contas ao mesmo tempo.
 
@@ -40,6 +40,9 @@ Quem está na **0.5.0 ou anterior** precisa instalar a nova versão à mão uma 
 ícone da bandeja (**Sair**) e instale por cima. Biblioteca, sessões e logins são mantidos.
 
 ## Primeiros passos
+
+Enquanto não houver nenhuma sessão, a Biblioteca mostra um guia com estes passos; ele some depois
+da primeira.
 
 1. Abra a **Biblioteca** e clique em **Adicionar jogo** (ou **Adicionar PokeIdle**, se a biblioteca
    estiver vazia).
@@ -128,6 +131,7 @@ Em painéis estreitos, o zoom e a memória ficam escondidos. Amplie a sessão pa
 | Botão                                | Para que serve                           |
 | ------------------------------------ | ---------------------------------------- |
 | **+**                                | Cria ou reabre uma sessão                |
+| **Grupos** (camadas)                 | Abre um conjunto de sessões num clique   |
 | Número em **MB**                     | Memória aproximada que o app está usando |
 | **Sessões por tela**                 | Tamanho da grade                         |
 | **Ver uma** / **Ver em grade**       | Alterna entre uma sessão e a grade       |
@@ -153,9 +157,11 @@ Em painéis estreitos, o zoom e a memória ficam escondidos. Amplie a sessão pa
 | Seção            | Opções                                                                         |
 | ---------------- | ------------------------------------------------------------------------------ |
 | **Geral**        | O que reabrir ao iniciar; o que o **X** faz; **Encerrar ccgLauncher**          |
+| **Aparência**    | Cor do app e da vaquinha (veja [Cor do app](#cor-do-app))                      |
 | **Memória**      | Quanto o app economiza de RAM (veja [Usar menos memória](#usar-menos-memória)) |
 | **Estabilidade** | Tentar de novo sozinho quando uma sessão falha; **Abrir pasta de registros**   |
-| **Sobre**        | Versão do app e atualizações                                                   |
+| **Backup**       | Salvar e restaurar a biblioteca (veja [Backup](#backup))                       |
+| **Sobre**        | Versão, atualizações, sugestões e problemas                                    |
 
 ## Usar menos memória
 
@@ -174,6 +180,48 @@ clicar em **Reiniciar agora**.
 os números mudam.
 
 Para economizar mais, **feche** as sessões que não está usando: cada uma é um jogo inteiro rodando.
+
+### Hibernação e memória livre
+
+- **Hibernar sessões minimizadas** (Configurações > Memória, desligado de início): fecha a sessão que
+  ficou minimizada por 15, 30 ou 60 minutos. O jogo **para** nela; o login continua salvo e a aba
+  apagada reabre. Sessões visíveis nunca hibernam.
+- Cerca de 35 segundos depois de você fechar a última sessão, o app solta a memória que guardava de
+  reserva.
+- O número em **MB** no topo é a memória própria do app. Se o computador tiver menos de 1 GB livre,
+  ele fica amarelo e avisa.
+
+## Cor do app
+
+Em **Configurações > Aparência** escolha entre roxo (padrão), azul, ciano, verde, laranja, vermelho,
+rosa e cinza. Vale na hora, sem reiniciar.
+
+A vaquinha muda junto: no topo do menu, na janela, na bandeja e nos atalhos da área de trabalho, do
+menu Iniciar e fixados na barra de tarefas. O Windows pode levar alguns instantes para redesenhar um
+atalho. O arquivo do instalador e o executável continuam com a vaquinha roxa. No Linux, o ícone do
+menu só muda no pacote do Arch; no AppImage mudam a janela e a bandeja.
+
+## Grupos de sessões
+
+1. Na tela de Sessões, clique no botão **Grupos** (camadas), ao lado do **+** das abas.
+2. Marque as sessões, dê um nome e clique em **Salvar grupo**.
+3. Clicar no nome do grupo abre as sessões dele e deixa só elas na tela. As outras ficam
+   minimizadas e continuam rodando (a hibernação, se ligada, vale para elas).
+
+Salvar com um nome que já existe substitui o grupo. Excluir um grupo não exclui sessões.
+
+## Backup
+
+Em **Configurações > Backup**, **Salvar backup** grava um arquivo com os jogos, os nomes e ajustes
+das sessões e os grupos. **Logins, senhas e cookies não entram**: em outro computador, entre nas
+contas de novo. **Restaurar backup** só acrescenta o que falta, sem apagar nada. O arquivo contém os
+endereços dos jogos como você cadastrou.
+
+## Sugestões e problemas
+
+Em **Configurações > Sobre**, **Enviar sugestão** ou **Relatar problema** abre o GitHub no navegador
+(precisa de conta) com a versão do app e do sistema já escritas; nada é enviado sem você confirmar.
+**Copiar dados do app** copia essas informações para colar numa conversa. Não escreva senhas.
 
 ## Problemas comuns
 

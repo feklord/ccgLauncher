@@ -1,5 +1,8 @@
 /** Configurações do aplicativo. Código puro (sem Node nem DOM). */
 
+import type { HibernateMinutes } from './hibernate';
+import type { ThemeName } from './theme';
+
 export const RESTORE_MODES = ['open', 'last', 'none'] as const;
 
 /** O que reabrir quando o app inicia. */
@@ -16,7 +19,10 @@ export const MEMORY_MODES = ['performance', 'balanced', 'saver'] as const;
 export type MemoryMode = (typeof MEMORY_MODES)[number];
 
 export interface Settings {
+  theme: ThemeName;
   memoryMode: MemoryMode;
+  /** Minutos minimizada até a sessão ser fechada sozinha; 0 desliga. */
+  hibernateMinutes: HibernateMinutes;
   restore: RestoreMode;
   closeAction: CloseAction;
   /** false até o usuário escolher o que o X faz; na primeira vez, perguntamos. */
@@ -31,6 +37,8 @@ export const DEFAULT_SETTINGS: Settings = {
   closeChosen: false,
   autoRecover: true,
   memoryMode: 'balanced',
+  hibernateMinutes: 0,
+  theme: 'roxo',
 };
 
 export const isRestoreMode = (value: unknown): value is RestoreMode =>

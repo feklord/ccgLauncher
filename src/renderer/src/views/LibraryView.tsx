@@ -3,6 +3,7 @@ import type { Game } from '../../../shared/library';
 import type { SessionState } from '../../../shared/session';
 import { GameForm } from '../components/GameForm';
 import { GameIcon } from '../components/GameIcon';
+import { Guide } from '../components/Guide';
 import { Modal } from '../components/Modal';
 import { OpenGameDialog } from '../components/OpenGameDialog';
 import { errorMessage } from '../errors';
@@ -23,6 +24,7 @@ interface Props {
   onAddingDone: () => void;
   sessions: SessionState[];
   onSessionOpened: (sessionId: string) => void;
+  onSettings: (section: 'appearance' | 'backup') => void;
 }
 
 export function LibraryView(props: Props) {
@@ -83,6 +85,13 @@ export function LibraryView(props: Props) {
         </p>
       )}
 
+      {load.status === 'ready' && sessions.length === 0 && (
+        <Guide
+          hasGames={games.length > 0}
+          onAppearance={() => props.onSettings('appearance')}
+          onRestore={() => props.onSettings('backup')}
+        />
+      )}
       {load.status === 'ready' && games.length === 0 && (
         <div className="empty-state">
           <p>Nenhum jogo cadastrado ainda.</p>

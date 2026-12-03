@@ -11,6 +11,7 @@ import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { SessionsSnapshot } from '../../src/shared/ipc';
+import { paletteOf } from '../../src/shared/theme';
 
 let app: ElectronApplication;
 let win: Page;
@@ -697,6 +698,102 @@ test('os atalhos de aba funcionam mesmo com o teclado dentro do jogo', async () 
   await press('W');
   await expectStatuses(['ready', 'closed']);
   await expect(current()).toContainText('Um');
+});
+
+test('sessão minimizada hiberna no prazo; as visíveis continuam rodando', async () => {
+  // Relógio controlado pelo teste: não esperamos 15 minutos de verdade.
+  await win.clock.install();
+  await win.reload();
+  await addGame();
+  await newSession('Fica');
+  await newSession('Dorme');
+  await win.getByRole('button', { name: 'Configurações' }).click();
+  await win.getByRole('button', { name: 'Memória', exact: true }).click();
+  await win.getByLabel('Depois de 15 minutos').click();
+  await expect(win.getByLabel('Depois de 15 minutos')).toBeChecked();
+  await win.getByRole('button', { name: 'Sessões' }).click();
+  await win.getByRole('button', { name: 'Minimizar Dorme' }).click();
+  await win.clock.fastForward('10:00');
+  await expectStatuses(['ready', 'ready']);
+  await win.clock.fastForward('06:00');
+  await expectStatuses(['ready', 'closed']);
+});
+
+test('a cor escolhida vale na hora, inclusive na janela, e continua depois de recarregar', async () => {
+  const accent = () =>
+    win.evaluate<string>(`getComputedStyle(document.documentElement).getPropertyValue('--accent')`);
+  const background = () =>
+    app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.getBackgroundColor());
+  await win.getByRole('button', { name: 'Configurações' }).click();
+  await win.getByRole('button', { name: 'Aparência' }).click();
+  await win.getByText('Azul', { exact: true }).click();
+  await expect.poll(accent).toBe(paletteOf('azul').accent);
+  await expect.poll(async () => (await background()).toLowerCase()).toBe(paletteOf('azul').bg);
+  await win.reload();
+  await expect.poll(accent).toBe(paletteOf('azul').accent);
+});
+
+test('um grupo abre as sessões dele e minimiza as outras', async () => {
+  await addGame();
+  await newSession('Um');
+  await newSession('Dois');
+  await newSession('Tres');
+  await win.getByRole('button', { name: 'Grupos' }).click();
+  await win.getByRole('checkbox', { name: /Tres/ }).uncheck();
+  await win.getByLabel('Nome do grupo').fill('Dupla');
+  await win.getByRole('button', { name: 'Salvar grupo' }).click();
+  await expect(win.getByRole('button', { name: 'Abrir grupo Dupla' })).toBeVisible();
+  await win.getByRole('button', { name: 'Fechar', exact: true }).click();
+  for (const name of ['Um', 'Dois']) {
+    await win.evaluate<void>(`window.ccg.sessions.close('${await idOf(name)}')`);
+  }
+  await win.getByRole('button', { name: 'Grupos' }).click();
+  await win.getByRole('button', { name: 'Abrir grupo Dupla' }).click();
+  await expectStatuses(['ready', 'ready', 'ready']);
+  await expect(win.getByRole('button', { name: 'Minimizar Um' })).toBeVisible();
+  await expect(win.getByRole('button', { name: 'Minimizar Dois' })).toBeVisible();
+  await expect(win.getByRole('button', { name: 'Minimizar Tres' })).toHaveCount(0);
+});
+
+test('o guia acompanha os primeiros passos e o backup volta numa instalação nova', async () => {
+  const step = (name: string) => win.getByRole('listitem').filter({ hasText: name });
+  await expect(step('Adicione um jogo')).toHaveAttribute('aria-current', 'step');
+  await addGame();
+  await expect(step('Abra uma sessão')).toHaveAttribute('aria-current', 'step');
+  await newSession('Guardada');
+  await win.getByRole('button', { name: 'Biblioteca' }).click();
+  await expect(win.getByRole('heading', { name: 'Primeiros passos' })).toHaveCount(0);
+
+  const file = join(tmpdir(), `ccg-copia-${Date.now()}.json`);
+  // Os diálogos de arquivo são nativos: o teste responde por eles.
+  const answer = () =>
+    app.evaluate(({ dialog }, path) => {
+      dialog.showSaveDialog = (async () => ({ canceled: false, filePath: path })) as never;
+      dialog.showOpenDialog = (async () => ({ canceled: false, filePaths: [path] })) as never;
+    }, file);
+  const backupSection = async () => {
+    await win.getByRole('button', { name: 'Configurações' }).click();
+    await win.getByRole('button', { name: 'Backup', exact: true }).click();
+  };
+  await answer();
+  await backupSection();
+  await win.getByRole('button', { name: 'Salvar backup' }).click();
+  await expect(win.getByText('Backup salvo.')).toBeVisible();
+  expect(readFileSync(file, 'utf8')).toContain('Guardada');
+
+  // Instalação nova: outra pasta de dados.
+  await app.close();
+  rmSync(userData, { recursive: true, force: true });
+  userData = mkdtempSync(join(tmpdir(), 'ccg-e2e-'));
+  await launch();
+  await answer();
+  await backupSection();
+  await win.getByRole('button', { name: 'Restaurar backup' }).click();
+  await expect(win.getByText('1 jogo(s), 1 sessão(ões)')).toBeVisible();
+  await expectStatuses(['closed']);
+  await win.getByRole('button', { name: 'Biblioteca' }).click();
+  await expect(win.getByRole('button', { name: 'Abrir Teste' })).toBeVisible();
+  rmSync(file, { force: true });
 });
 
 test('o X pergunta só na primeira vez', async () => {

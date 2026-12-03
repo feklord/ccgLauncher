@@ -5,6 +5,8 @@ import {
   isRestoreMode,
   type Settings,
 } from '../shared/settings';
+import { isHibernateMinutes } from '../shared/hibernate';
+import { isThemeName } from '../shared/theme';
 import { readJsonSafe, writeJsonAtomic } from './json-file';
 
 const FILE_VERSION = 1;
@@ -43,6 +45,14 @@ export class SettingsStore {
     return isMemoryMode(mode) ? this.save({ memoryMode: mode }) : this.get();
   }
 
+  setHibernate(minutes: unknown): Settings {
+    return isHibernateMinutes(minutes) ? this.save({ hibernateMinutes: minutes }) : this.get();
+  }
+
+  setTheme(theme: unknown): Settings {
+    return isThemeName(theme) ? this.save({ theme }) : this.get();
+  }
+
   private save(change: Partial<Settings>): Settings {
     const next = { ...this.settings, ...change };
     writeJsonAtomic(this.path, { version: FILE_VERSION, ...next });
@@ -61,6 +71,10 @@ function parseSettings(raw: unknown): Settings {
     // Campos novos: arquivos gravados antes deles continuam válidos.
     closeAction: isCloseAction(data.closeAction) ? data.closeAction : DEFAULT_SETTINGS.closeAction,
     closeChosen: data.closeChosen === true,
+    theme: isThemeName(data.theme) ? data.theme : DEFAULT_SETTINGS.theme,
+    hibernateMinutes: isHibernateMinutes(data.hibernateMinutes)
+      ? data.hibernateMinutes
+      : DEFAULT_SETTINGS.hibernateMinutes,
     memoryMode: isMemoryMode(data.memoryMode) ? data.memoryMode : DEFAULT_SETTINGS.memoryMode,
     autoRecover:
       typeof data.autoRecover === 'boolean' ? data.autoRecover : DEFAULT_SETTINGS.autoRecover,

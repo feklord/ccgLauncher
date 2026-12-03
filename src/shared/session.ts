@@ -27,6 +27,8 @@ export interface SessionState extends Session {
 export interface MemoryUsage {
   sessions: Record<string, number>;
   totalMb: number;
+  /** Memória livre no computador inteiro. */
+  freeMb: number;
 }
 
 /** Retângulo da área de jogo, em pixels CSS da janela principal. */
@@ -99,3 +101,6 @@ export function fitZoom(bounds: ViewBounds): number {
   const zoom = Math.min(1, bounds.width / FIT_WIDTH, bounds.height / FIT_HEIGHT);
   return Math.round(Math.max(MIN_ZOOM, zoom) * 100) / 100;
 }
+
+/** Abaixo disso o computador tende a ficar lento. */
+export const LOW_MEMORY_MB = 1024;

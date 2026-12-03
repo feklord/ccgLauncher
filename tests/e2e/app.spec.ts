@@ -32,7 +32,7 @@ test('a ponte do preload funciona via IPC', async () => {
   await win.getByRole('button', { name: 'Sobre' }).click();
   const info = win.getByTestId('app-info');
   await expect(info).toBeVisible();
-  await expect(info).toContainText('0.7.1');
+  await expect(info).toContainText('0.8.0');
 });
 
 test('o renderer não tem acesso ao Node', async () => {
@@ -54,6 +54,8 @@ test('o renderer não tem acesso ao Node', async () => {
     'restart',
     'openLogs',
     'library',
+    'backup',
+    'feedback',
     'settings',
     'updates',
     'sessions',

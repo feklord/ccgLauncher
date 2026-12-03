@@ -1,11 +1,13 @@
 import { app, BrowserWindow, dialog, shell, type Tray } from 'electron';
 import { join } from 'node:path';
-import iconPath from '../../resources/icon.png?asset';
 import { IpcChannels } from '../shared/ipc';
 import { faviconFrom } from './favicon';
+import { applyAppTheme } from './app-theme';
 import { registerIpcHandlers } from './ipc';
+import { themeIconPath, themeImage } from './theme-icons';
 import { LibraryStore } from './library-store';
 import { createLogger } from './logger';
+import { releaseIdleMemory } from './memory-release';
 import { applyMemoryMode } from './memory-mode';
 import { showNotice } from './notifications';
 import { isAppUrl, isSafeExternalUrl } from './security';
@@ -15,8 +17,10 @@ import { SettingsStore } from './settings-store';
 import { watchShortcuts } from './shortcuts';
 import { DEFAULT_SETTINGS } from '../shared/settings';
 import type { TabShortcut } from '../shared/tabs';
+import type { ThemeName } from '../shared/theme';
 import { createTray } from './tray';
 import { createUpdates, type Updates } from './updates';
+import { windowColors } from './window-theme';
 
 let mainWindow: BrowserWindow | null = null;
 let sessions: SessionManager | null = null;
@@ -41,7 +45,7 @@ function sendShortcut(shortcut: TabShortcut): void {
 }
 
 function openMainWindow(manager: SessionManager, settings: SettingsStore): void {
-  const win = createMainWindow();
+  const win = createMainWindow(settings.get().theme);
   mainWindow = win;
   manager.attach(win);
   watchShortcuts(win.webContents, sendShortcut);
@@ -108,7 +112,7 @@ function announceTray(): void {
   });
 }
 
-function createMainWindow(): BrowserWindow {
+function createMainWindow(theme: ThemeName): BrowserWindow {
   const win = new BrowserWindow({
     width: 1280,
     height: 800,
@@ -116,13 +120,12 @@ function createMainWindow(): BrowserWindow {
     minHeight: 600,
     show: false,
     title: 'ccgLauncher',
-    backgroundColor: '#120d1f',
-    icon: iconPath,
+    ...windowColors(theme),
+    icon: themeImage(theme),
     autoHideMenuBar: true,
     // Sem a barra de título do sistema: as abas ocupam o topo, como num navegador. Os botões de
     // minimizar, maximizar e fechar continuam nativos, desenhados sobre o canto da interface.
     titleBarStyle: 'hidden',
-    titleBarOverlay: { color: '#1b1430', symbolColor: '#ede9f8', height: 45 },
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,
@@ -210,6 +213,12 @@ if (!app.requestSingleInstanceLock()) {
         },
         autoRecover: () => preferences.get().autoRecover,
         log,
+        releaseMemory: () => {
+          if (!mainWindow || mainWindow.isDestroyed()) return;
+          void releaseIdleMemory(mainWindow.webContents).catch((error: unknown) =>
+            log(`nao foi possivel soltar memoria: ${String(error)}`),
+          );
+        },
         watchKeys: (contents) => watchShortcuts(contents, sendShortcut),
         iconFound: (gameId, ses, urls) => {
           void faviconFrom(ses, urls)
@@ -244,7 +253,9 @@ if (!app.requestSingleInstanceLock()) {
           flushed = true;
         },
       });
-      registerIpcHandlers(library, store, manager, settings, logDir, memoryMode, updates);
+      registerIpcHandlers(library, store, manager, settings, logDir, memoryMode, updates, (theme) =>
+        applyAppTheme(theme, mainWindow, tray, log),
+      );
     } catch (error) {
       dialog.showErrorBox(
         'ccgLauncher',
@@ -255,11 +266,17 @@ if (!app.requestSingleInstanceLock()) {
     }
     sessions = manager;
     try {
-      tray = createTray(iconPath, showMainWindow, () => app.quit());
+      const icon = themeIconPath(
+        settings.get().theme,
+        process.platform === 'win32' ? 'ico' : 'png',
+      );
+      tray = createTray(icon, showMainWindow, () => app.quit());
     } catch (error) {
       log(`nao foi possivel criar o icone da bandeja: ${String(error)}`);
     }
     openMainWindow(manager, settings);
+    // Reaplica a cada abertura: uma atualização pode recriar os atalhos com o ícone original.
+    applyAppTheme(settings.get().theme, mainWindow, tray, log);
     updates.start();
     try {
       manager.restore(settings.get().restore);

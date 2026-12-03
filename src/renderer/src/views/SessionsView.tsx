@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
+import type { SessionGroup } from '../../../shared/groups';
 import type { Game } from '../../../shared/library';
 import type { UpdateState } from '../../../shared/update';
-import { GRID_SIZES, type SessionState } from '../../../shared/session';
+import { GRID_SIZES, LOW_MEMORY_MB, type SessionState } from '../../../shared/session';
+import { GroupsDialog } from '../components/GroupsDialog';
 import { IconButton } from '../components/Icon';
 import { OpenGameDialog } from '../components/OpenGameDialog';
 import {
@@ -26,6 +28,8 @@ interface Props {
   onSelect: (id: string | null) => void;
   minimized: ReadonlySet<string>;
   onMinimize: (id: string) => void;
+  /** Deixa na grade só estas sessões; as outras ficam minimizadas. */
+  onShowOnly: (ids: string[]) => void;
   onCloseTab: (id: string) => void;
   updates: UpdateState | null;
   /** Barra lateral recolhida para os jogos ocuparem a janela. */
@@ -39,7 +43,7 @@ interface Props {
 
 type Dialog =
   | { type: 'rename' | 'delete' | 'clear'; id: string }
-  | { type: 'pick' }
+  | { type: 'pick' | 'groups' }
   | { type: 'new'; game: Game }
   | null;
 
@@ -92,6 +96,17 @@ export function SessionsView(props: Props) {
       ),
     );
 
+  function openGroup(group: SessionGroup) {
+    closeDialog();
+    props.onShowOnly(group.sessions);
+    // Uma grade em que o grupo inteiro caiba, quando existir.
+    setGridSize(GRID_SIZES.find((size) => size >= group.sessions.length) ?? GRID_SIZES.at(-1)!);
+    setSingle(group.sessions.length === 1);
+    void run(async () => {
+      for (const id of group.sessions) await window.ccg.sessions.open(id);
+    });
+  }
+
   const target = dialog && 'id' in dialog ? sessions.find((s) => s.id === dialog.id) : undefined;
   const closeDialog = () => {
     setDialog(null);
@@ -118,10 +133,20 @@ export function SessionsView(props: Props) {
             label="Adicionar sessão"
             onClick={() => setDialog({ type: 'pick' })}
           />
+          <IconButton icon="groups" label="Grupos" onClick={() => setDialog({ type: 'groups' })} />
           <span className="spacer" />
           {memory && (
-            <span className="chip" data-testid="memory-total" title="Memória usada pelo app">
+            <span
+              className={memory.freeMb < LOW_MEMORY_MB ? 'chip low' : 'chip'}
+              data-testid="memory-total"
+              title={
+                memory.freeMb < LOW_MEMORY_MB
+                  ? `O computador está com pouca memória livre (${memory.freeMb} MB). Feche sessões que não está usando.`
+                  : `Memória usada pelo app. Livre no computador: ${memory.freeMb} MB`
+              }
+            >
               {memory.totalMb} MB
+              {memory.freeMb < LOW_MEMORY_MB && ' · PC com pouca memória'}
             </span>
           )}
           <select
@@ -243,6 +268,15 @@ export function SessionsView(props: Props) {
             onSelect(null);
             void run(() => window.ccg.sessions.delete(target.id));
           }}
+        />
+      )}
+      {dialog?.type === 'groups' && (
+        <GroupsDialog
+          sessions={sessions}
+          games={games}
+          initial={visible.filter((s) => s.status !== 'closed').map((s) => s.id)}
+          onOpen={openGroup}
+          onClose={closeDialog}
         />
       )}
       {dialog?.type === 'pick' && (

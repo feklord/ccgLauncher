@@ -5,8 +5,15 @@
 import type { UpdateState } from './update';
 import type { TabShortcut } from './tabs';
 import type { FieldErrors, Game, GameInput } from './library';
+import type { HibernateMinutes } from './hibernate';
+import type { SessionGroup } from './groups';
+import type { FeedbackKind } from './feedback';
+import type { ThemeName } from './theme';
 import type { ClearTarget, MemoryUsage, SessionState, ViewBounds, ZoomStep } from './session';
 import type { CloseAction, MemoryMode, RestoreMode, Settings } from './settings';
+
+export type BackupResponse =
+  { status: 'cancelled' } | { status: 'done' | 'error'; message: string };
 
 export const IpcChannels = {
   getAppInfo: 'app:get-info',
@@ -26,6 +33,13 @@ export const IpcChannels = {
   sessionsDelete: 'sessions:delete',
   sessionsPlace: 'sessions:place',
   sessionsReorder: 'sessions:reorder',
+  sessionsGroups: 'sessions:groups',
+  sessionsSaveGroup: 'sessions:save-group',
+  sessionsDeleteGroup: 'sessions:delete-group',
+  backupSave: 'backup:save',
+  backupRestore: 'backup:restore',
+  feedbackOpen: 'feedback:open',
+  feedbackCopy: 'feedback:copy',
   /** main -> UI: atalho de aba digitado. */
   sessionsShortcut: 'sessions:shortcut',
   sessionsSetActive: 'sessions:set-active',
@@ -41,6 +55,8 @@ export const IpcChannels = {
   /** main -> UI */
   updatesChanged: 'updates:changed',
   settingsSetMemoryMode: 'settings:set-memory-mode',
+  settingsSetHibernate: 'settings:set-hibernate',
+  settingsSetTheme: 'settings:set-theme',
   openLogs: 'app:open-logs',
   sessionsMemory: 'sessions:memory',
   sessionsZoom: 'sessions:zoom',
@@ -100,6 +116,16 @@ export interface CcgApi {
     /** A biblioteca mudou sem a interface pedir. Devolve a função que cancela a inscrição. */
     onChanged(listener: (games: Game[]) => void): () => void;
   };
+  backup: {
+    /** Os diálogos de arquivo abrem no main; o renderer nunca vê caminhos. */
+    save(): Promise<BackupResponse>;
+    restore(): Promise<BackupResponse>;
+  };
+  feedback: {
+    /** Abre no navegador uma página fixa, já com a versão do app e do sistema. */
+    open(kind: FeedbackKind): Promise<void>;
+    copy(): Promise<void>;
+  };
   settings: {
     get(): Promise<{
       settings: Settings;
@@ -108,6 +134,8 @@ export interface CcgApi {
       activeMemoryMode: MemoryMode;
     }>;
     setMemoryMode(mode: MemoryMode): Promise<Settings>;
+    setHibernate(minutes: HibernateMinutes): Promise<Settings>;
+    setTheme(theme: ThemeName): Promise<Settings>;
     setRestore(mode: RestoreMode): Promise<Settings>;
     setCloseAction(action: CloseAction): Promise<Settings>;
     setAutoRecover(value: boolean): Promise<Settings>;
@@ -141,6 +169,10 @@ export interface CcgApi {
     clearData(id: string, what: ClearTarget): Promise<void>;
     /** Nova ordem das abas. */
     reorder(ids: string[]): Promise<void>;
+    groups(): Promise<SessionGroup[]>;
+    /** Cria o grupo, ou substitui o de mesmo nome. */
+    saveGroup(name: string, sessionIds: string[]): Promise<SessionGroup[]>;
+    deleteGroup(id: string): Promise<SessionGroup[]>;
     /** Atalho de aba digitado na interface ou num jogo. Devolve a função que cancela. */
     onShortcut(listener: (shortcut: TabShortcut) => void): () => void;
     /** Informa qual sessão está selecionada. */
