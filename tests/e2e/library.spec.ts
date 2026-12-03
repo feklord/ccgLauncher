@@ -82,3 +82,14 @@ test('escolhe um ícone a partir de um arquivo', async () => {
     /^data:image\/png;base64,/,
   );
 });
+
+test('o atalho adiciona o PokeIdle, e a barra abre o formulário de novo jogo', async () => {
+  const win = await app.firstWindow();
+  await win.getByRole('button', { name: 'Adicionar PokeIdle' }).click();
+  await expect(win.getByRole('listitem')).toContainText('https://pokeidle.io/app');
+  await win.getByRole('button', { name: 'Sessões' }).click();
+  await win.getByRole('button', { name: 'Novo jogo' }).click();
+  await expect(win.getByRole('dialog', { name: 'Adicionar jogo' })).toBeVisible();
+  await win.getByRole('button', { name: 'Cancelar' }).click();
+  await expect(win.getByRole('dialog')).toHaveCount(0);
+});

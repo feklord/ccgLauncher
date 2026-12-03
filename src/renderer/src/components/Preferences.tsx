@@ -39,7 +39,7 @@ const RECOVER: Record<(typeof RECOVER_VALUES)[number], { label: string; hint: st
   off: { label: 'Só quando eu pedir', hint: 'A sessão fica com o aviso até você clicar.' },
 };
 
-export function Preferences() {
+export function Preferences({ section }: { section: 'general' | 'stability' }) {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [warning, setWarning] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
@@ -77,43 +77,52 @@ export function Preferences() {
           {failure}
         </p>
       )}
-      <ChoiceSetting
-        title="Ao iniciar o app"
-        name="restore"
-        values={RESTORE_MODES}
-        options={RESTORE}
-        selected={settings?.restore ?? null}
-        onChoose={(mode) => void save(() => window.ccg.settings.setRestore(mode))}
-      />
-      <ChoiceSetting
-        title="Ao fechar a janela"
-        name="close"
-        values={CLOSE_ACTIONS}
-        options={CLOSE}
-        selected={settings?.closeAction ?? null}
-        onChoose={(action) => void save(() => window.ccg.settings.setCloseAction(action))}
-      />
-      <ChoiceSetting
-        title="Quando uma sessão falha"
-        name="recover"
-        values={RECOVER_VALUES}
-        options={RECOVER}
-        selected={settings ? (settings.autoRecover ? 'on' : 'off') : null}
-        onChoose={(value) => void save(() => window.ccg.settings.setAutoRecover(value === 'on'))}
-      />
-      <div className="setting">
-        <p className="muted">
-          Os registros ajudam a investigar falhas. Não guardam senhas nem endereços completos.
-        </p>
-        <button type="button" className="button" onClick={() => void window.ccg.openLogs()}>
-          Abrir pasta de registros
-        </button>
-      </div>
-      <p className="setting">
-        <button type="button" className="button danger" onClick={() => void window.ccg.quit()}>
-          Encerrar ccgLauncher
-        </button>
-      </p>
+      {section === 'general' ? (
+        <>
+          <ChoiceSetting
+            title="Ao iniciar o app"
+            name="restore"
+            values={RESTORE_MODES}
+            options={RESTORE}
+            selected={settings?.restore ?? null}
+            onChoose={(mode) => void save(() => window.ccg.settings.setRestore(mode))}
+          />
+          <ChoiceSetting
+            title="Ao fechar a janela"
+            name="close"
+            values={CLOSE_ACTIONS}
+            options={CLOSE}
+            selected={settings?.closeAction ?? null}
+            onChoose={(action) => void save(() => window.ccg.settings.setCloseAction(action))}
+          />
+          <p className="setting">
+            <button type="button" className="button danger" onClick={() => void window.ccg.quit()}>
+              Encerrar ccgLauncher
+            </button>
+          </p>
+        </>
+      ) : (
+        <>
+          <ChoiceSetting
+            title="Quando uma sessão falha"
+            name="recover"
+            values={RECOVER_VALUES}
+            options={RECOVER}
+            selected={settings ? (settings.autoRecover ? 'on' : 'off') : null}
+            onChoose={(value) =>
+              void save(() => window.ccg.settings.setAutoRecover(value === 'on'))
+            }
+          />
+          <div className="setting">
+            <p className="muted">
+              Os registros ajudam a investigar falhas. Não guardam senhas nem endereços completos.
+            </p>
+            <button type="button" className="button" onClick={() => void window.ccg.openLogs()}>
+              Abrir pasta de registros
+            </button>
+          </div>
+        </>
+      )}
     </>
   );
 }

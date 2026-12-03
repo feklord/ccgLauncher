@@ -34,6 +34,11 @@ O app avisa quando uma sessão para e precisa de você; clique no aviso para ir 
 também mandam avisos próprios. Para silenciar um jogo: **Biblioteca** > **Editar** e desmarque
 **Permitir notificações deste jogo**.
 
+## Zoom e limpeza
+
+- **−** e **+** no painel mudam o tamanho do jogo; a porcentagem volta ao padrão.
+- O ícone de vassoura limpa o cache (mantém o login) ou apaga tudo da sessão.
+
 ## Memória
 
 No topo da tela de Sessões aparece quanto o app está usando, e cada painel mostra a parte da sua

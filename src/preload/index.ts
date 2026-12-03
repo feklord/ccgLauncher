@@ -30,6 +30,8 @@ const api: CcgApi = {
     delete: (id) => ipcRenderer.invoke(IpcChannels.sessionsDelete, id),
     place: (id, bounds, fit) => ipcRenderer.invoke(IpcChannels.sessionsPlace, id, bounds, fit),
     memory: () => ipcRenderer.invoke(IpcChannels.sessionsMemory),
+    zoom: (id, step) => ipcRenderer.invoke(IpcChannels.sessionsZoom, id, step),
+    clearData: (id, what) => ipcRenderer.invoke(IpcChannels.sessionsClearData, id, what),
     setActive: (id) => ipcRenderer.invoke(IpcChannels.sessionsSetActive, id),
     onReveal: (listener) => {
       const handler = (_event: unknown, sessionId: string) => listener(sessionId);

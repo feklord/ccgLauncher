@@ -6,6 +6,12 @@ const PATHS = {
   power: 'M12 3v9M7 6.5a8 8 0 1 0 10 0',
   trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
   plus: 'M12 5v14M5 12h14',
+  minus: 'M5 12h14',
+  single: 'M4 5h16v14H4z',
+  collapse: 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5',
+  library: 'M5 4h4v16H5zM11 4h4v16h-4zM17 5l3 .8-3.5 14.5-1-.3',
+  gear: 'M4 7h9M19 7h1M4 17h1M11 17h9M16 4v6M8 14v6',
+  broom: 'M19 4l-7 7M9 10l5 5-3 6c-4-1-7-4-8-8zM7 14l3 3',
 } as const;
 
 export type IconName = keyof typeof PATHS;

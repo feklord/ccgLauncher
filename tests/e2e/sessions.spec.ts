@@ -39,6 +39,15 @@ async function launch() {
   win = app.windows().find(isUi)!;
   // Espera a interface: antes disso a ponte do preload ainda não existe.
   await win.locator('h1').waitFor({ state: 'attached' });
+  // A pergunta do X é um diálogo nativo: respondemos "bandeja" e contamos as vezes.
+  await app.evaluate(({ dialog }) => {
+    const g = globalThis as unknown as { asked: number };
+    g.asked = 0;
+    dialog.showMessageBox = (async () => {
+      g.asked++;
+      return { response: 0, checkboxChecked: false };
+    }) as typeof dialog.showMessageBox;
+  });
 }
 
 test.beforeEach(async () => {
@@ -110,6 +119,9 @@ async function restart() {
 
 async function chooseOnStart(label: string) {
   await win.getByRole('button', { name: 'Configurações' }).click();
+  if (label === 'Só quando eu pedir') {
+    await win.getByRole('button', { name: 'Estabilidade' }).click();
+  }
   // O botão só marca depois que o processo principal grava: click, e então esperar.
   await win.getByLabel(label).click();
   await expect(win.getByLabel(label)).toBeChecked();
@@ -326,8 +338,9 @@ test('expandir recolhe o menu, mantém as abas e é lembrado', async () => {
   await expect(win.getByRole('navigation')).toBeHidden();
   await expect(win.getByRole('list', { name: 'Lista de sessões' })).toBeVisible();
   const after = (await area())!;
-  expect(after.width).toBeGreaterThan(before.width + 200);
-  expect(after.height).toBeGreaterThan(before.height);
+  // A barra lateral tem 64 px; a barra de abas continua.
+  expect(after.width).toBeGreaterThan(before.width + 50);
+  expect(after.height).toBeGreaterThanOrEqual(before.height);
 
   await restart();
   await expect(win.getByRole('button', { name: 'Mostrar menu' })).toBeVisible();
@@ -547,4 +560,76 @@ test('clicar numa notificação leva até a sessão', async () => {
     BrowserWindow.getAllWindows()[0]!.webContents.send('sessions:reveal', sessionId);
   }, id);
   await expect(win.getByRole('article', { name: 'Principal' })).toBeVisible();
+});
+
+const asked = () => app.evaluate(() => (globalThis as unknown as { asked: number }).asked);
+
+test('o X pergunta só na primeira vez', async () => {
+  await closeWindow();
+  await expect.poll(windowVisible).toBe(false);
+  expect(await asked()).toBe(1);
+  await app.evaluate(({ app }) => void app.emit('second-instance'));
+  await expect.poll(windowVisible).toBe(true);
+  await closeWindow();
+  await expect.poll(windowVisible).toBe(false);
+  expect(await asked()).toBe(1);
+});
+
+test('o zoom é por sessão e é lembrado', async () => {
+  await addGame();
+  await newSession('Principal');
+  await newSession('Reserva');
+  await win.getByRole('button', { name: 'Ver uma' }).click();
+  await win.getByRole('button', { name: 'Aumentar zoom de Reserva' }).click();
+  await win.getByRole('button', { name: 'Aumentar zoom de Reserva' }).click();
+  await expect.poll(async () => (await shown()).map((v) => v.zoom)).toEqual([1.2]);
+
+  await restart();
+  await expect.poll(async () => (await snapshot()).sessions.map((s) => s.zoom)).toEqual([1, 1.2]);
+  await expect.poll(async () => (await shown()).map((v) => v.zoom)).toEqual([1.2]);
+  await win.getByRole('button', { name: 'Zoom padrão de Reserva' }).click();
+  await expect.poll(async () => (await shown()).map((v) => v.zoom)).toEqual([1]);
+});
+
+test('limpar o cache mantém o login; apagar tudo sai da conta só daquela sessão', async () => {
+  await addGame();
+  await newSession('Principal');
+  await newSession('Reserva');
+  const a = await idOf('Principal');
+  const b = await idOf('Reserva');
+  await inGame(a, WRITE('ana'));
+  await inGame(b, WRITE('bia'));
+  const clear = async (button: string) => {
+    await win.getByRole('button', { name: 'Limpar dados de Reserva' }).click();
+    await win.getByRole('button', { name: button }).click();
+    await expect(win.getByRole('status')).toHaveText('Aberta');
+  };
+
+  await clear('Limpar o cache');
+  await expect.poll(() => inGame(b, READ)).toEqual(saved('bia'));
+  await clear('Apagar tudo e sair da conta');
+  await expect.poll(() => inGame(b, READ)).toEqual(EMPTY);
+  expect(await inGame(a, READ)).toEqual(saved('ana'));
+});
+
+test('a grade pode mostrar duas sessões por tela', async () => {
+  await addGame();
+  for (const name of ['Um', 'Dois', 'Três']) await newSession(name);
+  await expect.poll(async () => (await shown()).length).toBe(3);
+  await win.getByLabel('Sessões por tela').selectOption('2');
+  // A terceira está selecionada: fica sozinha na segunda página.
+  await expect.poll(async () => (await shown()).length).toBe(1);
+  await win.getByRole('list', { name: 'Lista de sessões' }).getByText('Um').click();
+  await expect.poll(async () => (await shown()).length).toBe(2);
+});
+
+test('o atalho do jogo na barra cria a primeira sessão e depois volta a ela', async () => {
+  await addGame();
+  await win.getByRole('button', { name: 'Jogar Teste' }).click();
+  await win.getByRole('button', { name: 'Nova sessão' }).click();
+  await expect(win.getByRole('status')).toHaveText('Aberta');
+  await win.getByRole('button', { name: 'Biblioteca' }).click();
+  await win.getByRole('button', { name: 'Jogar Teste' }).click();
+  await expect(win.getByRole('status')).toHaveText('Aberta');
+  await expect(win.getByRole('dialog')).toHaveCount(0);
 });

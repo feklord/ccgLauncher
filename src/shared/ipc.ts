@@ -3,7 +3,7 @@
  * Só tipos e constantes: nada aqui pode depender de Node ou do DOM.
  */
 import type { FieldErrors, Game, GameInput } from './library';
-import type { MemoryUsage, SessionState, ViewBounds } from './session';
+import type { ClearTarget, MemoryUsage, SessionState, ViewBounds, ZoomStep } from './session';
 import type { CloseAction, RestoreMode, Settings } from './settings';
 
 export const IpcChannels = {
@@ -28,6 +28,8 @@ export const IpcChannels = {
   quit: 'app:quit',
   openLogs: 'app:open-logs',
   sessionsMemory: 'sessions:memory',
+  sessionsZoom: 'sessions:zoom',
+  sessionsClearData: 'sessions:clear-data',
   settingsSetAutoRecover: 'settings:set-auto-recover',
   /** main -> UI */
   sessionsChanged: 'sessions:changed',
@@ -98,6 +100,9 @@ export interface CcgApi {
     /** Desenha a sessão sobre a interface nesse retângulo, ou a esconde (null). */
     place(id: string, bounds: ViewBounds | null, fit: boolean): Promise<void>;
     memory(): Promise<MemoryUsage>;
+    zoom(id: string, step: ZoomStep): Promise<void>;
+    /** Apaga o cache ou todos os dados de navegação da sessão. */
+    clearData(id: string, what: ClearTarget): Promise<void>;
     /** Informa qual sessão está selecionada. */
     setActive(id: string): Promise<void>;
     /** Devolve a função que cancela a inscrição. */

@@ -72,7 +72,12 @@ test('configurações antigas ganham o padrão da bandeja e valores estranhos s�
   const settingsFile = join(dir, 'settings.json');
   writeFileSync(settingsFile, JSON.stringify({ version: 1, restore: 'none' }));
   const store = new SettingsStore(settingsFile);
-  expect(store.get()).toEqual({ restore: 'none', closeAction: 'tray', autoRecover: true });
+  expect(store.get()).toEqual({
+    restore: 'none',
+    closeAction: 'tray',
+    closeChosen: false,
+    autoRecover: true,
+  });
   expect(store.setCloseAction('explodir').closeAction).toBe('tray');
   store.setCloseAction('quit');
   store.setAutoRecover('nao');
@@ -80,6 +85,7 @@ test('configurações antigas ganham o padrão da bandeja e valores estranhos s�
   expect(new SettingsStore(settingsFile).get()).toEqual({
     restore: 'none',
     closeAction: 'quit',
+    closeChosen: true,
     autoRecover: false,
   });
 });

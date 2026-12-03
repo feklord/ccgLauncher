@@ -4,6 +4,8 @@ import { errorMessage } from './errors';
 
 type Status = { status: 'loading' } | { status: 'ready' } | { status: 'error'; message: string };
 
+export type Library = ReturnType<typeof useGames>;
+
 export function useGames() {
   const [load, setLoad] = useState<Status>({ status: 'loading' });
   const [games, setGames] = useState<Game[]>([]);

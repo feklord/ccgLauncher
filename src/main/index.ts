@@ -33,6 +33,11 @@ function openMainWindow(manager: SessionManager, settings: SettingsStore): void 
   manager.attach(win);
   win.on('close', (event) => {
     // Sem bandeja não há como reabrir: nesse caso fecha de verdade.
+    if (!quitting && tray && !settings.get().closeChosen) {
+      event.preventDefault();
+      void askOnClose(win, settings);
+      return;
+    }
     if (!quitting && tray && settings.get().closeAction === 'tray') {
       event.preventDefault();
       win.hide();
@@ -46,6 +51,37 @@ function openMainWindow(manager: SessionManager, settings: SettingsStore): void 
   win.on('closed', () => {
     mainWindow = null;
   });
+}
+
+let asking = false;
+
+/** Primeira vez no X: o usuário escolhe, e a escolha fica salva. */
+async function askOnClose(win: BrowserWindow, settings: SettingsStore): Promise<void> {
+  if (asking) return;
+  asking = true;
+  try {
+    // Diálogo nativo: aparece por cima das páginas dos jogos.
+    const { response } = await dialog.showMessageBox(win, {
+      type: 'question',
+      title: 'ccgLauncher',
+      message: 'Minimizar ou fechar o app?',
+      detail:
+        'Na bandeja, as sessões continuam rodando. Dá para mudar depois em Configurações > Geral.',
+      buttons: ['Minimizar para a bandeja', 'Fechar o app', 'Cancelar'],
+      defaultId: 0,
+      cancelId: 2,
+      noLink: true,
+    });
+    if (response === 0) {
+      settings.setCloseAction('tray');
+      win.hide();
+    } else if (response === 1) {
+      settings.setCloseAction('quit');
+      app.quit();
+    }
+  } finally {
+    asking = false;
+  }
 }
 
 /** Na primeira vez em que a janela some, avisa onde o app foi parar. */

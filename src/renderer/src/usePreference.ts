@@ -9,3 +9,20 @@ export function useFlag(key: string): [boolean, (value: boolean) => void] {
   };
   return [value, save];
 }
+
+/** Preferência de interface escolhida entre números fixos. */
+export function useChoice(
+  key: string,
+  options: readonly number[],
+  fallback: number,
+): [number, (value: number) => void] {
+  const [value, setValue] = useState(() => {
+    const saved = Number(localStorage.getItem(key));
+    return options.includes(saved) ? saved : fallback;
+  });
+  const save = (next: number) => {
+    localStorage.setItem(key, String(next));
+    setValue(next);
+  };
+  return [value, save];
+}

@@ -6,7 +6,7 @@ import { GameIcon } from '../components/GameIcon';
 import { Modal } from '../components/Modal';
 import { OpenGameDialog } from '../components/OpenGameDialog';
 import { errorMessage } from '../errors';
-import { useGames } from '../useGames';
+import type { Library } from '../useGames';
 
 type Dialog =
   | { type: 'form'; game: Game | null }
@@ -14,20 +14,34 @@ type Dialog =
   | { type: 'open'; game: Game }
   | null;
 
+const SUGGESTED = { name: 'PokeIdle', url: 'https://pokeidle.io/app', icon: null };
+
 interface Props {
+  library: Library;
+  /** A barra lateral pediu o formulário de novo jogo. */
+  adding: boolean;
+  onAddingDone: () => void;
   sessions: SessionState[];
   onSessionOpened: (sessionId: string) => void;
 }
 
-export function LibraryView({ sessions, onSessionOpened }: Props) {
-  const { load, games, setGames, warning } = useGames();
-  const [dialog, setDialog] = useState<Dialog>(null);
+export function LibraryView(props: Props) {
+  const { sessions, onSessionOpened } = props;
+  const { load, games, setGames, warning } = props.library;
+  const [ownDialog, setDialog] = useState<Dialog>(null);
+  const dialog: Dialog = ownDialog ?? (props.adding ? { type: 'form', game: null } : null);
   const [removeError, setRemoveError] = useState<string | null>(null);
   const sessionsOf = (game: Game) => sessions.filter((s) => s.gameId === game.id);
 
   function closeDialog() {
     setDialog(null);
     setRemoveError(null);
+    props.onAddingDone();
+  }
+
+  async function addSuggested() {
+    const response = await window.ccg.library.add(SUGGESTED);
+    if (response.ok) setGames(response.games);
   }
 
   async function remove(game: Game) {
@@ -73,7 +87,12 @@ export function LibraryView({ sessions, onSessionOpened }: Props) {
         <div className="empty-state">
           <p>Nenhum jogo cadastrado ainda.</p>
           <p className="muted">Cadastre um jogo pelo nome e endereço.</p>
-          {addButton}
+          <div className="actions center">
+            {addButton}
+            <button type="button" className="button" onClick={() => void addSuggested()}>
+              Adicionar PokeIdle
+            </button>
+          </div>
         </div>
       )}
 
@@ -135,7 +154,10 @@ export function LibraryView({ sessions, onSessionOpened }: Props) {
           game={dialog.game}
           sessions={sessionsOf(dialog.game)}
           onClose={closeDialog}
-          onOpened={onSessionOpened}
+          onOpened={(id) => {
+            closeDialog();
+            onSessionOpened(id);
+          }}
         />
       )}
       {dialog?.type === 'remove' && (

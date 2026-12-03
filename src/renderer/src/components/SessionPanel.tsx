@@ -1,7 +1,8 @@
 import type { Game } from '../../../shared/library';
-import type { SessionState } from '../../../shared/session';
+import type { SessionState, ZoomStep } from '../../../shared/session';
 import { statusLabel } from '../status';
 import { GameArea } from './GameArea';
+import { GameIcon } from './GameIcon';
 import { IconButton } from './Icon';
 
 interface Props {
@@ -14,7 +15,10 @@ interface Props {
   covered: boolean;
   onSelect: () => void;
   onToggleLayout: () => void;
+  /** -1 diminui, 1 aumenta, 0 volta ao padrão. */
+  onZoom: (step: ZoomStep) => void;
   onReload: () => void;
+  onClear: () => void;
   onOpen: () => void;
   onClose: () => void;
   onRename: () => void;
@@ -32,6 +36,7 @@ export function SessionPanel(props: Props) {
       <header className="panel-header">
         <button type="button" className="panel-title" onClick={props.onSelect}>
           <span className={`dot ${session.status}`} />
+          <GameIcon name={game?.name ?? '?'} icon={game?.icon ?? null} />
           <strong>{name}</strong>
           <span className="muted">— {game?.name}</span>
         </button>
@@ -39,11 +44,34 @@ export function SessionPanel(props: Props) {
           {statusLabel(session.status)}
         </span>
         {isOpen && props.memoryMb !== undefined && (
-          <span className="muted panel-status" title="Memória aproximada desta sessão">
+          <span className="muted panel-status extra" title="Memória aproximada desta sessão">
             · {props.memoryMb} MB
           </span>
         )}
         <span className="spacer" />
+        {isOpen && (
+          <span className="zoom extra">
+            <IconButton
+              icon="minus"
+              label={`Diminuir zoom de ${name}`}
+              onClick={() => props.onZoom(-1)}
+            />
+            <button
+              type="button"
+              className="zoom-value"
+              aria-label={`Zoom padrão de ${name}`}
+              title="Voltar ao zoom padrão"
+              onClick={() => props.onZoom(0)}
+            >
+              {Math.round(session.zoom * 100)}%
+            </button>
+            <IconButton
+              icon="plus"
+              label={`Aumentar zoom de ${name}`}
+              onClick={() => props.onZoom(1)}
+            />
+          </span>
+        )}
         {isOpen && (
           <IconButton icon="reload" label={`Recarregar ${name}`} onClick={props.onReload} />
         )}
@@ -53,6 +81,7 @@ export function SessionPanel(props: Props) {
           onClick={props.onToggleLayout}
         />
         <IconButton icon="rename" label={`Renomear ${name}`} onClick={props.onRename} />
+        <IconButton icon="broom" label={`Limpar dados de ${name}`} onClick={props.onClear} />
         {isOpen && <IconButton icon="power" label={`Fechar ${name}`} onClick={props.onClose} />}
         <IconButton icon="trash" label={`Excluir ${name}`} danger onClick={props.onDelete} />
       </header>

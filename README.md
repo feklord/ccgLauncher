@@ -32,6 +32,18 @@ Se o PowerShell disser que a execução de scripts está desabilitada, use `npm.
 - **Ícone:** opcional, a partir de um arquivo PNG ou JPG de até 5 MB. Sem ícone, aparece a inicial do nome.
 - Os dados ficam em `%APPDATA%\ccgLauncher\library.json`.
 
+## Interface
+
+A barra à esquerda leva às **Sessões**, à **Biblioteca** e às **Configurações**, e tem um atalho para
+cada jogo (a bolinha verde indica que está rodando). As sessões ficam em abas no topo.
+
+- **Sessões por tela:** 2, 4, 6 ou 9.
+- **Zoom:** **−** e **+** em cada painel, lembrado por sessão; clique na porcentagem para voltar ao
+  padrão. Em painéis muito estreitos o zoom e a memória ficam escondidos.
+- **Limpar dados:** limpar o cache (mantém o login) ou apagar tudo (sai da conta).
+- Com a biblioteca vazia, **Adicionar PokeIdle** cadastra o jogo num clique.
+- Na primeira vez que você fecha a janela, o app pergunta se deve minimizar ou encerrar.
+
 ## Sessões
 
 - Na Biblioteca, **Abrir** cria uma sessão nova (com nome opcional) ou reabre uma existente.
@@ -39,10 +51,10 @@ Se o PowerShell disser que a execução de scripts está desabilitada, use `npm.
 - Sessões abertas continuam rodando em segundo plano enquanto o app estiver aberto.
 - Ao iniciar, o app reabre as sessões que estavam abertas. Em **Configurações** dá para escolher
   reabrir só a última usada ou nenhuma.
-- As sessões abertas aparecem em **grade**, até quatro por vez; com mais de quatro, a aba escolhida
-  define a página. Na grade o jogo é reduzido para caber.
+- As sessões abertas aparecem em **grade**, quatro por vez (ajustável); a aba escolhida define a
+  página. Na grade o jogo é reduzido para caber.
 - **Ampliar** (no painel) ou **Ver uma** mostra uma sessão só. O botão **+** cria outra sem sair da tela.
-- **Expandir jogo** recolhe o menu lateral; **Mostrar menu** volta. As escolhas são lembradas.
+- **Expandir jogo** recolhe a barra lateral; **Mostrar menu** volta. As escolhas são lembradas.
 - **Fechar** libera a memória e mantém o login. **Excluir** apaga a sessão e os dados dela.
 - Remover um jogo da biblioteca também exclui as sessões dele.
 - Os metadados ficam em `%APPDATA%\ccgLauncher\sessions.json`; os dados de navegação, em

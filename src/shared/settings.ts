@@ -13,6 +13,8 @@ export type CloseAction = (typeof CLOSE_ACTIONS)[number];
 export interface Settings {
   restore: RestoreMode;
   closeAction: CloseAction;
+  /** false até o usuário escolher o que o X faz; na primeira vez, perguntamos. */
+  closeChosen: boolean;
   /** Tentar de novo, sozinho, sessões que travaram ou não carregaram. */
   autoRecover: boolean;
 }
@@ -20,6 +22,7 @@ export interface Settings {
 export const DEFAULT_SETTINGS: Settings = {
   restore: 'open',
   closeAction: 'tray',
+  closeChosen: false,
   autoRecover: true,
 };
 

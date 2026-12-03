@@ -29,9 +29,10 @@ test('abre a janela principal com a navegação', async () => {
 test('a ponte do preload funciona via IPC', async () => {
   const win = await app.firstWindow();
   await win.getByRole('button', { name: 'Configurações' }).click();
+  await win.getByRole('button', { name: 'Sobre' }).click();
   const info = win.getByTestId('app-info');
   await expect(info).toBeVisible();
-  await expect(info).toContainText('0.2.0');
+  await expect(info).toContainText('0.3.0');
 });
 
 test('o renderer não tem acesso ao Node', async () => {

@@ -1,9 +1,19 @@
-import { app, session as electronSession, WebContentsView, type BrowserWindow } from 'electron';
+import {
+  app,
+  session as electronSession,
+  WebContentsView,
+  type BrowserWindow,
+  type Session,
+} from 'electron';
 import { rmSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   fitZoom,
+  isClearTarget,
   isSessionId,
+  isZoomStep,
+  stepZoom,
+  type ClearTarget,
   partitionDirName,
   partitionName,
   type MemoryUsage,
@@ -24,7 +34,9 @@ interface OpenSession {
   status: Exclude<SessionStatus, 'closed'>;
   error: string | null;
   popups: Set<BrowserWindow>;
-  /** Escala da página: menor que 1 quando está num painel da grade. */
+  /** Escala automática: menor que 1 quando está num painel da grade. */
+  fit: number;
+  /** Escala final aplicada à página (automática vezes a do usuário). */
   zoom: number;
   /** Tentativas automáticas já feitas, por tipo de falha. */
   attempts: Record<FailureKind, number>;
@@ -147,7 +159,8 @@ export class SessionManager {
       status: 'loading',
       error: null,
       popups: new Set(),
-      zoom: 1,
+      fit: 1,
+      zoom: saved.zoom,
       attempts: { error: 0, crashed: 0 },
     };
     this.open.set(saved.id, entry);
@@ -214,10 +227,7 @@ export class SessionManager {
     // Registra a exclusão primeiro: se o app cair, a pasta é apagada na próxima abertura.
     this.store.remove(id);
     this.emit();
-    await ses.clearStorageData();
-    await ses.clearCache();
-    await ses.clearAuthCache();
-    await ses.cookies.flushStore();
+    await this.wipe(ses, 'all');
   }
 
   async deleteByGame(gameId: unknown): Promise<void> {
@@ -236,10 +246,45 @@ export class SessionManager {
     if (bounds) {
       this.bounds = bounds;
       entry.view.setBounds(this.scaled(bounds));
-      entry.zoom = fit ? fitZoom(bounds) : 1;
-      entry.view.webContents.setZoomFactor(entry.zoom);
+      entry.fit = fit ? fitZoom(bounds) : 1;
+      this.applyZoom(id as string, entry);
     }
     entry.view.setVisible(bounds !== null);
+  }
+
+  zoom(id: unknown, step: unknown): void {
+    if (!isSessionId(id) || !isZoomStep(step)) return;
+    const saved = this.store.get(id);
+    if (!saved) return;
+    this.store.setZoom(id, stepZoom(saved.zoom, step));
+    const entry = this.open.get(id);
+    if (entry) this.applyZoom(id, entry);
+    this.emit();
+  }
+
+  /** Apaga o cache, ou todos os dados (sai da conta). Reabre a sessão se estava aberta. */
+  async clearData(id: unknown, what: unknown): Promise<void> {
+    if (!isSessionId(id) || !isClearTarget(what) || !this.store.get(id)) return;
+    const wasOpen = this.open.has(id);
+    // A página é encerrada antes, para não regravar o que está sendo apagado.
+    this.close(id);
+    await this.wipe(electronSession.fromPartition(partitionName(id)), what);
+    if (wasOpen) this.openSession(id);
+  }
+
+  private async wipe(ses: Session, what: ClearTarget): Promise<void> {
+    if (what === 'all') {
+      await ses.clearStorageData();
+      await ses.clearAuthCache();
+      await ses.cookies.flushStore();
+    }
+    await ses.clearCache();
+  }
+
+  private applyZoom(id: string, entry: OpenSession): void {
+    const user = this.store.get(id)?.zoom ?? 1;
+    entry.zoom = Math.round(entry.fit * user * 100) / 100;
+    entry.view.webContents.setZoomFactor(entry.zoom);
   }
 
   /** Lembra a sessão selecionada, para a próxima abertura do app. */

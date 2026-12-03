@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { cleanSessionName, isSessionId, type Session } from '../shared/session';
+import { cleanSessionName, cleanZoom, isSessionId, type Session } from '../shared/session';
 import { readJsonSafe, writeJsonAtomic } from './json-file';
 
 const FILE_VERSION = 1;
@@ -43,6 +43,7 @@ export class SessionStore {
       gameId,
       name: cleanSessionName(name) ?? `Sessão ${n}`,
       createdAt: new Date().toISOString(),
+      zoom: 1,
     };
     this.commit({ ...this.data, sessions: [...this.data.sessions, session] });
     return { ...session };
@@ -57,6 +58,14 @@ export class SessionStore {
       sessions: this.data.sessions.map((s) => (s.id === id ? { ...s, name: clean } : s)),
     });
     return true;
+  }
+
+  setZoom(id: string, zoom: number): void {
+    if (!this.get(id)) return;
+    this.commit({
+      ...this.data,
+      sessions: this.data.sessions.map((s) => (s.id === id ? { ...s, zoom: cleanZoom(zoom) } : s)),
+    });
   }
 
   remove(id: string): boolean {
@@ -124,7 +133,8 @@ function parseSessions(raw: unknown): SessionsFile {
     if (!isSessionId(s.id) || typeof s.gameId !== 'string' || !name) {
       throw new Error('Sessão inválida');
     }
-    return { id: s.id, gameId: s.gameId, name, createdAt: String(s.createdAt ?? '') };
+    const createdAt = String(s.createdAt ?? '');
+    return { id: s.id, gameId: s.gameId, name, createdAt, zoom: cleanZoom(s.zoom) };
   });
   // Campos novos: arquivos gravados antes deles continuam válidos.
   const known = new Set(sessions.map((s) => s.id));

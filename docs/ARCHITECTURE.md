@@ -96,6 +96,15 @@ tira uma sessão da lista, encerrar o app não. A preferência fica em `settings
 - A interface para addons pedirem notificações fica para a Etapa 6, junto com os addons.
 - A exibição real do aviso no Windows não é coberta pelos testes automáticos.
 
+## Interface
+
+- A organização (barra estreita, abas no topo, barra por sessão) segue o padrão de launchers do
+  gênero; código, ícones e estilos são próprios.
+- Zoom: o fator final é o ajuste automático da grade vezes o zoom salvo em `sessions.json`.
+- Limpar dados fecha a view antes, para a página não regravar o que está sendo apagado.
+- A pergunta do primeiro X usa diálogo nativo, que aparece acima das views dos jogos
+  (`closeChosen` em `settings.json`).
+
 ## Testes
 
 Os testes de sessão usam um jogo falso em um servidor local; não dependem de sites de terceiros.

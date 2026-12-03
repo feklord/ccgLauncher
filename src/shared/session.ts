@@ -9,6 +9,8 @@ export interface Session {
   gameId: string;
   name: string;
   createdAt: string;
+  /** Zoom escolhido pelo usuário; 1 = padrão. */
+  zoom: number;
 }
 
 export type SessionStatus = 'closed' | 'loading' | 'ready' | 'error' | 'crashed';
@@ -58,8 +60,32 @@ export function parseBounds(raw: unknown): ViewBounds | null {
   return { x: x!, y: y!, width: width!, height: height! };
 }
 
-/** Quantas sessões cabem na grade ao mesmo tempo. */
-export const GRID_SIZE = 4;
+/** Opções de quantas sessões aparecem na grade ao mesmo tempo. */
+export const GRID_SIZES: readonly number[] = [2, 4, 6, 9];
+
+const USER_ZOOM = { min: 0.5, max: 2, step: 0.1 };
+
+export type ZoomStep = -1 | 0 | 1;
+
+export const isZoomStep = (value: unknown): value is ZoomStep =>
+  value === -1 || value === 0 || value === 1;
+
+/** Mantém o zoom do usuário dentro dos limites; valor estranho vira o padrão. */
+export function cleanZoom(value: unknown): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return 1;
+  return Math.round(Math.min(USER_ZOOM.max, Math.max(USER_ZOOM.min, value)) * 100) / 100;
+}
+
+export const stepZoom = (current: number, step: ZoomStep): number =>
+  step === 0 ? 1 : cleanZoom(current + step * USER_ZOOM.step);
+
+export const CLEAR_TARGETS = ['cache', 'all'] as const;
+
+/** O que apagar de uma sessão: só o cache, ou tudo (inclusive o login). */
+export type ClearTarget = (typeof CLEAR_TARGETS)[number];
+
+export const isClearTarget = (value: unknown): value is ClearTarget =>
+  (CLEAR_TARGETS as readonly unknown[]).includes(value);
 
 /** Tamanho em que o jogo é desenhado sem reduzir quando está na grade. */
 const FIT_WIDTH = 1200;

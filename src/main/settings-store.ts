@@ -24,7 +24,9 @@ export class SettingsStore {
   }
 
   setCloseAction(action: unknown): Settings {
-    return isCloseAction(action) ? this.save({ closeAction: action }) : this.get();
+    return isCloseAction(action)
+      ? this.save({ closeAction: action, closeChosen: true })
+      : this.get();
   }
 
   setAutoRecover(value: unknown): Settings {
@@ -48,6 +50,7 @@ function parseSettings(raw: unknown): Settings {
     restore: data.restore,
     // Campos novos: arquivos gravados antes deles continuam válidos.
     closeAction: isCloseAction(data.closeAction) ? data.closeAction : DEFAULT_SETTINGS.closeAction,
+    closeChosen: data.closeChosen === true,
     autoRecover:
       typeof data.autoRecover === 'boolean' ? data.autoRecover : DEFAULT_SETTINGS.autoRecover,
   };

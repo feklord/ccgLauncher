@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import type { Game } from '../../../shared/library';
-import { SESSION_NAME_MAX, type SessionState } from '../../../shared/session';
+import { SESSION_NAME_MAX, type ClearTarget, type SessionState } from '../../../shared/session';
 import { errorMessage } from '../errors';
 import { GameIcon } from './GameIcon';
 import { Modal } from './Modal';
@@ -64,6 +64,34 @@ export function DeleteDialog({ session, onConfirm, onClose }: DeleteProps) {
         </button>
         <button type="button" className="button danger" onClick={onConfirm}>
           Excluir sessão
+        </button>
+      </div>
+    </Modal>
+  );
+}
+
+interface ClearProps {
+  session: SessionState;
+  onConfirm: (what: ClearTarget) => void;
+  onClose: () => void;
+}
+
+export function ClearDialog({ session, onConfirm, onClose }: ClearProps) {
+  return (
+    <Modal title="Limpar dados da sessão" onClose={onClose}>
+      <p>
+        <strong>{session.name}</strong>: limpar o cache resolve a maioria dos problemas de página
+        antiga ou quebrada e mantém o login. Apagar tudo sai da conta e não pode ser desfeito.
+      </p>
+      <div className="actions">
+        <button type="button" className="button ghost" autoFocus onClick={onClose}>
+          Cancelar
+        </button>
+        <button type="button" className="button" onClick={() => onConfirm('cache')}>
+          Limpar o cache
+        </button>
+        <button type="button" className="button danger" onClick={() => onConfirm('all')}>
+          Apagar tudo e sair da conta
         </button>
       </div>
     </Modal>
