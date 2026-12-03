@@ -40,6 +40,9 @@ cada jogo (a bolinha verde indica que está rodando). As sessões ficam em abas 
 - **Sessões por tela:** 2, 4, 6 ou 9.
 - **Zoom:** **−** e **+** em cada painel, lembrado por sessão; clique na porcentagem para voltar ao
   padrão. Em painéis muito estreitos o zoom e a memória ficam escondidos.
+- **Ícones:** jogo sem ícone passa a usar o do próprio site na primeira vez que uma sessão carrega
+  (PNG ou ICO; ícones SVG não são suportados). Um ícone escolhido por você não é trocado.
+- **Minimizar:** tira a sessão da grade sem pará-la; clique na aba para trazer de volta.
 - **Limpar dados:** limpar o cache (mantém o login) ou apagar tudo (sai da conta).
 - Com a biblioteca vazia, **Adicionar PokeIdle** cadastra o jogo num clique.
 - Na primeira vez que você fecha a janela, o app pergunta se deve minimizar ou encerrar.

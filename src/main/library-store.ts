@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { validateGameInput, type Game, type Validation } from '../shared/library';
+import { isValidIcon, validateGameInput, type Game, type Validation } from '../shared/library';
 import { readJsonSafe, writeJsonAtomic } from './json-file';
 
 const FILE_VERSION = 1;
@@ -40,6 +40,14 @@ export class LibraryStore {
     const game: Game = { ...current, ...result.value, updatedAt: new Date().toISOString() };
     this.commit(this.games.map((g) => (g.id === game.id ? game : g)));
     return { ok: true, game: { ...game } };
+  }
+
+  /** Ícone obtido do site: nunca substitui um que o jogo já tenha. */
+  setIconIfMissing(id: string, icon: string): boolean {
+    const current = this.games.find((game) => game.id === id);
+    if (!current || current.icon || !isValidIcon(icon)) return false;
+    this.commit(this.games.map((g) => (g.id === id ? { ...g, icon } : g)));
+    return true;
   }
 
   /** false se o jogo não existia. */

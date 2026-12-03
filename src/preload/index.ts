@@ -13,6 +13,11 @@ const api: CcgApi = {
     update: (id, input) => ipcRenderer.invoke(IpcChannels.libraryUpdate, id, input),
     remove: (id) => ipcRenderer.invoke(IpcChannels.libraryRemove, id),
     pickIcon: () => ipcRenderer.invoke(IpcChannels.libraryPickIcon),
+    onChanged: (listener) => {
+      const handler = (_event: unknown, games: Parameters<typeof listener>[0]) => listener(games);
+      ipcRenderer.on(IpcChannels.libraryChanged, handler);
+      return () => void ipcRenderer.removeListener(IpcChannels.libraryChanged, handler);
+    },
   },
   settings: {
     get: () => ipcRenderer.invoke(IpcChannels.settingsGet),

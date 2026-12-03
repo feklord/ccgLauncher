@@ -7,6 +7,7 @@ const PATHS = {
   trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
   plus: 'M12 5v14M5 12h14',
   minus: 'M5 12h14',
+  minimize: 'M5 19h14',
   single: 'M4 5h16v14H4z',
   collapse: 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5',
   library: 'M5 4h4v16H5zM11 4h4v16h-4zM17 5l3 .8-3.5 14.5-1-.3',

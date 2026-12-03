@@ -48,6 +48,8 @@ export interface ManagerOptions {
   onChange: (sessions: SessionState[]) => void;
   autoRecover: () => boolean;
   log: Log;
+  /** A página de um jogo sem ícone anunciou o dela. */
+  iconFound: (gameId: string, ses: Session, urls: string[]) => void;
   /** Uma sessão parou e não vai se recuperar sozinha. */
   needsAttention: (sessionId: string, title: string, body: string) => void;
 }
@@ -404,6 +406,10 @@ export class SessionManager {
       this.fail(id, entry, 'error', `Não foi possível abrir o jogo (${description || code}).`);
     });
     // O Chromium guarda o zoom por site: reaplicamos o do painel atual.
+    contents.on('page-favicon-updated', (_event, urls) => {
+      const game = this.gameOf(id);
+      if (game && !game.icon) this.options.iconFound(game.id, contents.session, urls);
+    });
     contents.on('did-finish-load', () => contents.setZoomFactor(entry.zoom));
     contents.on('did-stop-loading', () => {
       if (entry.status === 'loading') this.succeed(id, entry);

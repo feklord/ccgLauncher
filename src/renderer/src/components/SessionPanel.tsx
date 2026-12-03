@@ -18,6 +18,7 @@ interface Props {
   /** -1 diminui, 1 aumenta, 0 volta ao padrão. */
   onZoom: (step: ZoomStep) => void;
   onReload: () => void;
+  onMinimize: () => void;
   onClear: () => void;
   onOpen: () => void;
   onClose: () => void;
@@ -74,6 +75,9 @@ export function SessionPanel(props: Props) {
         )}
         {isOpen && (
           <IconButton icon="reload" label={`Recarregar ${name}`} onClick={props.onReload} />
+        )}
+        {isOpen && (
+          <IconButton icon="minimize" label={`Minimizar ${name}`} onClick={props.onMinimize} />
         )}
         <IconButton
           icon={inGrid ? 'maximize' : 'grid'}

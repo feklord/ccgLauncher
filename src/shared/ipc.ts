@@ -13,6 +13,8 @@ export const IpcChannels = {
   libraryUpdate: 'library:update',
   libraryRemove: 'library:remove',
   libraryPickIcon: 'library:pick-icon',
+  /** main -> UI */
+  libraryChanged: 'library:changed',
   sessionsList: 'sessions:list',
   sessionsCreate: 'sessions:create',
   sessionsOpen: 'sessions:open',
@@ -79,6 +81,8 @@ export interface CcgApi {
     remove(id: string): Promise<Game[]>;
     /** Abre o seletor de arquivos no main; o renderer nunca vê caminhos. */
     pickIcon(): Promise<PickIconResponse>;
+    /** A biblioteca mudou sem a interface pedir. Devolve a função que cancela a inscrição. */
+    onChanged(listener: (games: Game[]) => void): () => void;
   };
   settings: {
     get(): Promise<{ settings: Settings; warning: string | null }>;

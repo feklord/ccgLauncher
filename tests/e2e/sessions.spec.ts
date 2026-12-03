@@ -633,3 +633,56 @@ test('o atalho do jogo na barra cria a primeira sessão e depois volta a ela', a
   await expect(win.getByRole('status')).toHaveText('Aberta');
   await expect(win.getByRole('dialog')).toHaveCount(0);
 });
+
+test('minimizar tira da grade sem parar a sessão, e a aba traz de volta', async () => {
+  await addGame();
+  await newSession('Principal');
+  await newSession('Reserva');
+  const id = await idOf('Reserva');
+  await inGame(id, 'window.ticks = 0; setInterval(() => window.ticks++, 100); true');
+
+  await win.getByRole('button', { name: 'Minimizar Reserva' }).click();
+  await expect.poll(async () => (await shown()).length).toBe(1);
+  await new Promise((resolve) => setTimeout(resolve, 1000));
+  expect(await inGame<number>(id, 'window.ticks')).toBeGreaterThan(5);
+
+  await win.getByRole('button', { name: 'Minimizar Principal' }).click();
+  await expect.poll(async () => (await shown()).length).toBe(0);
+  await expect(win.getByText('Todas as sessões estão minimizadas')).toBeVisible();
+  await win.getByRole('list', { name: 'Lista de sessões' }).getByText('Reserva').click();
+  await expect.poll(async () => (await shown()).length).toBe(1);
+});
+
+test('o ícone do site vira o ícone do jogo, sem substituir um já escolhido', async () => {
+  // PNG 64x64 gerado pelo próprio Electron.
+  const png = await app.evaluate(({ nativeImage }) =>
+    nativeImage
+      .createFromBitmap(Buffer.alloc(64 * 64 * 4, 180), { width: 64, height: 64 })
+      .toPNG()
+      .toString('base64'),
+  );
+  const site = createServer((req, res) => {
+    if (req.url === '/icone.png') {
+      res.setHeader('content-type', 'image/png');
+      res.end(Buffer.from(png, 'base64'));
+      return;
+    }
+    res.setHeader('content-type', 'text/html');
+    res.end('<!doctype html><link rel="icon" href="/icone.png"><title>Com ícone</title>');
+  });
+  await new Promise<void>((resolve) => site.listen(0, '127.0.0.1', resolve));
+
+  await addGame(`http://127.0.0.1:${(site.address() as AddressInfo).port}/`);
+  await newSession('Principal');
+  const dock = win.getByRole('button', { name: 'Jogar Teste' }).locator('img');
+  await expect(dock).toHaveAttribute('src', /^data:image\/png;base64,/);
+  const first = await dock.getAttribute('src');
+
+  await restart();
+  await expect(win.getByRole('button', { name: 'Jogar Teste' }).locator('img')).toHaveAttribute(
+    'src',
+    first!,
+  );
+  site.closeAllConnections();
+  site.close();
+});

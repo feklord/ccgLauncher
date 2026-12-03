@@ -866,3 +866,45 @@ input:focus-visible {
   border-radius: 12px;
   padding: 22px;
 }
+
+.sessions .panels {
+  gap: 2px;
+  padding: 0;
+  background: var(--border);
+}
+
+.sessions .panel {
+  border: 1px solid transparent;
+  border-radius: 0;
+}
+
+.sessions .panel.active {
+  border-color: var(--accent);
+}
+
+.sessions .panel-header {
+  min-height: 36px;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.sessions .panel .game-area {
+  margin: 0;
+  border: 0;
+}
+
+.sessions .panel.active .panel-header {
+  background: var(--bg-hover);
+}
+
+.tab.minimized {
+  opacity: 0.55;
+  font-style: italic;
+}
+
+.all-minimized {
+  margin: auto;
+  padding: 24px;
+  max-width: 360px;
+  text-align: center;
+}

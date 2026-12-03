@@ -23,6 +23,8 @@ interface Props {
   games: Game[];
   activeId: string | null;
   onSelect: (id: string | null) => void;
+  minimized: ReadonlySet<string>;
+  onMinimize: (id: string) => void;
   /** Barra lateral recolhida para os jogos ocuparem a janela. */
   expanded: boolean;
   onExpand: (expanded: boolean) => void;
@@ -49,16 +51,17 @@ export function SessionsView(props: Props) {
   const { sessions } = data;
   const openCount = sessions.filter((s) => s.status !== 'closed').length;
   const memory = useMemory(openCount);
+  const visible = sessions.filter((s) => !props.minimized.has(s.id));
   const active =
-    sessions.find((s) => s.id === activeId) ??
-    sessions.find((s) => s.status !== 'closed') ??
-    sessions[0] ??
+    visible.find((s) => s.id === activeId) ??
+    visible.find((s) => s.status !== 'closed') ??
+    visible[0] ??
     null;
   const gameOf = (session: SessionState): Game | undefined =>
     games.find((g) => g.id === session.gameId);
 
   // Na grade entram as sessões abertas (e a selecionada), uma página por vez.
-  const candidates = sessions.filter((s) => s.status !== 'closed' || s.id === active?.id);
+  const candidates = visible.filter((s) => s.status !== 'closed' || s.id === active?.id);
   const index = candidates.findIndex((s) => s.id === active?.id);
   const start = Math.floor(Math.max(index, 0) / gridSize) * gridSize;
   const panels = single ? (active ? [active] : []) : candidates.slice(start, start + gridSize);
@@ -105,7 +108,11 @@ export function SessionsView(props: Props) {
                 <li key={session.id}>
                   <button
                     type="button"
-                    className={session.id === active?.id ? 'tab active' : 'tab'}
+                    className={[
+                      'tab',
+                      session.id === active?.id ? 'active' : '',
+                      props.minimized.has(session.id) ? 'minimized' : '',
+                    ].join(' ')}
                     aria-current={session.id === active?.id}
                     title={`${game?.name ?? ''} — ${statusLabel(session.status)}`}
                     onClick={() => onSelect(session.id)}
@@ -179,6 +186,11 @@ export function SessionsView(props: Props) {
           onPick={(game) => setDialog({ type: 'new', game })}
           onAddGame={props.onAddGame}
         />
+      ) : panels.length === 0 ? (
+        <p className="all-minimized muted">
+          Todas as sessões estão minimizadas e continuam rodando. Clique numa aba para trazer de
+          volta.
+        </p>
       ) : (
         <div className={`panels count-${panels.length}`}>
           {panels.map((session) => (
@@ -196,6 +208,7 @@ export function SessionsView(props: Props) {
                 setSingle(inGrid);
               }}
               onZoom={(step) => void run(() => window.ccg.sessions.zoom(session.id, step))}
+              onMinimize={() => props.onMinimize(session.id)}
               onReload={() => void run(() => window.ccg.sessions.reload(session.id))}
               onOpen={() => void run(() => window.ccg.sessions.open(session.id))}
               onClose={() => {

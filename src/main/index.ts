@@ -2,6 +2,7 @@ import { app, BrowserWindow, dialog, shell, type Tray } from 'electron';
 import { join } from 'node:path';
 import iconPath from '../../resources/icon.png?asset';
 import { IpcChannels } from '../shared/ipc';
+import { faviconFrom } from './favicon';
 import { registerIpcHandlers } from './ipc';
 import { LibraryStore } from './library-store';
 import { createLogger } from './logger';
@@ -177,6 +178,16 @@ if (!app.requestSingleInstanceLock()) {
         },
         autoRecover: () => preferences.get().autoRecover,
         log,
+        iconFound: (gameId, ses, urls) => {
+          void faviconFrom(ses, urls)
+            .then((icon) => {
+              if (!icon || !library.setIconIfMissing(gameId, icon)) return;
+              if (mainWindow && !mainWindow.isDestroyed()) {
+                mainWindow.webContents.send(IpcChannels.libraryChanged, library.list());
+              }
+            })
+            .catch((error: unknown) => log(`nao foi possivel salvar o icone: ${String(error)}`));
+        },
         needsAttention: (id, title, body) => {
           // Com a janela em uso, o aviso na própria tela basta.
           if (mainWindow?.isFocused()) return;

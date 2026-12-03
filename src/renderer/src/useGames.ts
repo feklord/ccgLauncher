@@ -13,6 +13,7 @@ export function useGames() {
 
   useEffect(() => {
     let alive = true;
+    const unsubscribe = window.ccg.library.onChanged(setGames);
     window.ccg.library
       .list()
       .then((snapshot) => {
@@ -26,6 +27,7 @@ export function useGames() {
       });
     return () => {
       alive = false;
+      unsubscribe();
     };
   }, []);
 

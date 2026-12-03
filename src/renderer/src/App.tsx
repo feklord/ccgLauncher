@@ -16,8 +16,19 @@ export function App() {
   const [newSessionFor, setNewSessionFor] = useState<Game | null>(null);
   const [addingGame, setAddingGame] = useState(false);
   const library = useGames();
-  const showSession = (id: string) => {
+  /** Sessões fora da grade, mas ainda rodando. */
+  const [minimized, setMinimized] = useState<ReadonlySet<string>>(new Set());
+  /** Selecionar uma sessão sempre a traz de volta à grade. */
+  const select = (id: string | null) => {
     setActiveSession(id);
+    if (id) setMinimized((set) => new Set([...set].filter((other) => other !== id)));
+  };
+  const minimize = (id: string) => {
+    setMinimized((set) => new Set([...set, id]));
+    if (activeSession === id) setActiveSession(null);
+  };
+  const showSession = (id: string) => {
+    select(id);
     setView('sessions');
   };
   // Mostra a sessão reaberta ao iniciar ou a de uma notificação clicada.
@@ -36,7 +47,7 @@ export function App() {
     const own = sessions.sessions.filter((s) => s.gameId === game.id);
     const target =
       own.find((s) => s.id === activeSession) ?? own.find((s) => s.status !== 'closed') ?? own[0];
-    if (target) setActiveSession(target.id);
+    if (target) select(target.id);
     else setNewSessionFor(game);
     setView('sessions');
   }
@@ -66,7 +77,9 @@ export function App() {
             data={sessions}
             games={library.games}
             activeId={activeSession}
-            onSelect={setActiveSession}
+            onSelect={select}
+            minimized={minimized}
+            onMinimize={minimize}
             expanded={wide}
             onExpand={setExpanded}
             newSessionFor={newSessionFor}
