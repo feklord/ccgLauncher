@@ -1,6 +1,6 @@
 # Manual do ccgLauncher
 
-Vale para a versão **0.8.0**.
+Vale para a versão **0.8.1**.
 
 O ccgLauncher abre jogos idle e de navegador em um só app, com várias contas ao mesmo tempo.
 
@@ -93,6 +93,8 @@ várias contas do mesmo jogo.
 ## Abas e atalhos
 
 Disponível a partir da versão 0.7.0.
+
+Com muitas abas numa janela pequena, role a faixa com a roda do mouse para ver as outras.
 
 - **Fechar:** o **×** da aba (ou o botão do meio do mouse) desliga a sessão e libera memória. O login
   continua salvo e a aba fica apagada: clique nela e em **Abrir sessão** para voltar. Fechar não é
