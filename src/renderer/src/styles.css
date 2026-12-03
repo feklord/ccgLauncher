@@ -966,11 +966,12 @@ input:focus-visible {
   -webkit-app-region: no-drag;
 }
 
-/* Muitas abas encolhem, como no navegador, em vez de criar rolagem. */
+/* Muitas abas encolhem até o nome ainda dar para ler; daí em diante, a faixa rola. */
 .topbar .tabs {
   flex: 0 1 auto;
   padding: 9px 0 0;
-  overflow: hidden;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 
 .topbar .tabs li {
@@ -1093,7 +1094,7 @@ input:focus-visible {
 
 .topbar .tabs li {
   position: relative;
-  min-width: 64px;
+  min-width: 96px;
   -webkit-app-region: no-drag;
 }
 
@@ -1101,8 +1102,19 @@ input:focus-visible {
   box-shadow: inset 2px 0 0 var(--accent);
 }
 
-.topbar .tab.closable {
-  padding-right: 30px;
+.topbar .tab {
+  flex: 1;
+  gap: 6px;
+  padding: 0 8px;
+}
+
+/* Só a aba atual reserva lugar para o ×; nas outras ele cobre a bolinha ao passar o mouse. */
+.topbar .tab.active.closable {
+  padding-right: 28px;
+}
+
+.topbar .tabs li:hover .tab.closable:not(.active) .dot {
+  visibility: hidden;
 }
 
 .topbar .tab.off {
@@ -1271,4 +1283,9 @@ input:focus-visible {
   margin-top: 24px;
   padding-top: 18px;
   border-top: 1px solid var(--border);
+}
+
+/* A aba atual tem o × sempre visível: ganha o espaço dele. */
+.topbar .tabs li:has(.tab.active) {
+  min-width: 118px;
 }

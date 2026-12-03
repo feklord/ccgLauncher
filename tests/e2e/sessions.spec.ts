@@ -363,6 +363,7 @@ const shown = () =>
   );
 
 test('a grade mostra quatro sessões sem sobrepor, e a quinta vai para outra página', async () => {
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.setSize(1024, 700));
   await addGame();
   for (const name of ['Um', 'Dois', 'Três', 'Quatro']) await newSession(name);
   await expect.poll(async () => (await shown()).length).toBe(4);
@@ -794,6 +795,23 @@ test('o guia acompanha os primeiros passos e o backup volta numa instalação no
   await win.getByRole('button', { name: 'Biblioteca' }).click();
   await expect(win.getByRole('button', { name: 'Abrir Teste' })).toBeVisible();
   rmSync(file, { force: true });
+});
+
+test('em janela estreita os nomes das abas continuam legíveis e clicáveis', async () => {
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.setSize(900, 600));
+  await addGame();
+  const names = ['Um', 'Dois', 'Três', 'Quatro', 'Cinco', 'Seis', 'Sete'];
+  for (const name of names) await newSession(name);
+  const widths = await win.evaluate<number[]>(
+    `[...document.querySelectorAll('.tab > span:not([class])')].map((e) => e.getBoundingClientRect().width)`,
+  );
+  expect(widths).toHaveLength(names.length);
+  for (const width of widths) expect(width).toBeGreaterThanOrEqual(18);
+  const tabs = win.getByRole('list', { name: 'Lista de sessões' });
+  for (const name of ['Um', 'Sete', 'Dois']) {
+    await tabs.getByText(name).click();
+    await expect(tabs.locator('[aria-current="true"]')).toContainText(name);
+  }
 });
 
 test('o X pergunta só na primeira vez', async () => {

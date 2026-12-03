@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Game } from '../../../shared/library';
 import type { SessionState } from '../../../shared/session';
 import { moveTab } from '../../../shared/tabs';
@@ -21,6 +21,14 @@ export function SessionTabs(props: Props) {
   const [dragged, setDragged] = useState<string | null>(null);
   const [over, setOver] = useState<string | null>(null);
   const ids = props.sessions.map((session) => session.id);
+  const list = useRef<HTMLUListElement>(null);
+
+  // Com muitas abas a faixa rola: a atual precisa estar sempre à vista.
+  useEffect(() => {
+    list.current
+      ?.querySelector('[aria-current="true"]')
+      ?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [props.activeId, props.sessions.length]);
 
   const end = () => {
     setDragged(null);
@@ -28,7 +36,13 @@ export function SessionTabs(props: Props) {
   };
 
   return (
-    <ul className="tabs" aria-label="Lista de sessões">
+    <ul
+      ref={list}
+      className="tabs"
+      aria-label="Lista de sessões"
+      // A roda do mouse comum é vertical; aqui ela anda pelas abas.
+      onWheel={(event) => (event.currentTarget.scrollLeft += event.deltaY)}
+    >
       {props.sessions.map((session) => {
         const game = props.gameOf(session);
         const isOpen = session.status !== 'closed';
