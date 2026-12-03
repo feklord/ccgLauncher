@@ -42,6 +42,7 @@ cada jogo (a bolinha verde indica que está rodando). As sessões ficam em abas 
   padrão. Em painéis muito estreitos o zoom e a memória ficam escondidos.
 - **Ícones:** jogo sem ícone passa a usar o do próprio site na primeira vez que uma sessão carrega
   (PNG ou ICO; ícones SVG não são suportados). Um ícone escolhido por você não é trocado.
+- **Som:** o alto-falante silencia uma sessão; o do topo, todas. A escolha é lembrada.
 - **Minimizar:** tira a sessão da grade sem pará-la; clique na aba para trazer de volta.
 - **Limpar dados:** limpar o cache (mantém o login) ou apagar tudo (sai da conta).
 - Com a biblioteca vazia, **Adicionar PokeIdle** cadastra o jogo num clique.
@@ -110,11 +111,16 @@ O instalador não tem assinatura digital: o Windows mostra "O Windows protegeu o
 
 O app instalado e o `npm run dev` usam a mesma pasta de dados: feche um antes de abrir o outro.
 
-## Pacotes para Linux
+## Publicar uma versão
 
-Precisam ser gerados em Linux (`npm run dist:linux`). No GitHub, o fluxo **Pacotes Linux** (aba
-**Actions** > **Run workflow**) gera um `.AppImage` e um pacote `.pacman` e os deixa para baixar em
-**Artifacts**.
+1. Atualize a versão (`npm version <x.y.z> --no-git-tag-version` e o teste que a confere) e faça o commit.
+2. Envie a tag: `git tag v<x.y.z>` e `git push origin v<x.y.z>`.
+
+O fluxo **Gerar instaladores** testa, monta o `.exe`, o `.pacman` e o `.AppImage` e publica tudo em
+**Releases** com o [guia de instalação](docs/INSTALAR.md). Os pacotes Linux precisam ser montados em
+Linux (`npm run dist:linux`).
+
+## Pacotes para Linux
 
 No Arch Linux:
 

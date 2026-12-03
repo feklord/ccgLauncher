@@ -44,6 +44,7 @@ export class SessionStore {
       name: cleanSessionName(name) ?? `Sessão ${n}`,
       createdAt: new Date().toISOString(),
       zoom: 1,
+      muted: false,
     };
     this.commit({ ...this.data, sessions: [...this.data.sessions, session] });
     return { ...session };
@@ -65,6 +66,14 @@ export class SessionStore {
     this.commit({
       ...this.data,
       sessions: this.data.sessions.map((s) => (s.id === id ? { ...s, zoom: cleanZoom(zoom) } : s)),
+    });
+  }
+
+  setMuted(id: string, muted: boolean): void {
+    if (!this.get(id)) return;
+    this.commit({
+      ...this.data,
+      sessions: this.data.sessions.map((s) => (s.id === id ? { ...s, muted } : s)),
     });
   }
 
@@ -134,7 +143,8 @@ function parseSessions(raw: unknown): SessionsFile {
       throw new Error('Sessão inválida');
     }
     const createdAt = String(s.createdAt ?? '');
-    return { id: s.id, gameId: s.gameId, name, createdAt, zoom: cleanZoom(s.zoom) };
+    const zoom = cleanZoom(s.zoom);
+    return { id: s.id, gameId: s.gameId, name, createdAt, zoom, muted: s.muted === true };
   });
   // Campos novos: arquivos gravados antes deles continuam válidos.
   const known = new Set(sessions.map((s) => s.id));

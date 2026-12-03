@@ -1,0 +1,50 @@
+# Como instalar o ccgLauncher
+
+Baixe **um** arquivo da lista **Assets** da versão mais recente:
+
+| Seu sistema                | Arquivo                         |
+| -------------------------- | ------------------------------- |
+| Windows 10 ou 11           | `ccgLauncher-Setup-….exe`       |
+| Arch Linux e derivados     | `ccgLauncher-…-x64.pacman`      |
+| Outras distribuições Linux | `ccgLauncher-…-x86_64.AppImage` |
+
+Os arquivos "Source code" não são necessários.
+
+## Windows
+
+1. Execute o `.exe`.
+2. Como o instalador não tem assinatura digital, o Windows mostra "O Windows protegeu o computador".
+   Clique em **Mais informações** > **Executar assim mesmo**. Faça isso só com arquivos baixados desta
+   página.
+3. O app cria um atalho na área de trabalho.
+
+## Arch Linux
+
+Na pasta onde está o arquivo:
+
+```bash
+sudo pacman -U ccgLauncher-*-x64.pacman
+```
+
+Depois abra **ccgLauncher** pelo menu de aplicativos.
+
+## AppImage
+
+Precisa do FUSE 2 (no Arch: `sudo pacman -S fuse2`).
+
+```bash
+chmod +x ccgLauncher-*-x86_64.AppImage
+./ccgLauncher-*-x86_64.AppImage
+```
+
+## Atualizar
+
+Feche o app (ícone da vaquinha > **Sair**) e instale a versão nova por cima. Biblioteca, sessões e
+logins são mantidos.
+
+## Primeiros passos
+
+1. Em **Biblioteca**, clique em **Adicionar PokeIdle** ou **Adicionar jogo**.
+2. Clique em **Abrir**, crie uma sessão e faça login dentro do jogo.
+
+Os logins ficam salvos só no seu computador.

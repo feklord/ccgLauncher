@@ -663,7 +663,7 @@ input:focus-visible {
   align-items: center;
   gap: 6px;
   min-height: 48px;
-  padding: 0 10px;
+  padding: 0 12px;
   background: var(--bg-elev);
   border-bottom: 1px solid var(--border);
 }
@@ -867,15 +867,16 @@ input:focus-visible {
   padding: 22px;
 }
 
+/* Respiro entre a barra lateral, as bordas da janela e os jogos. */
 .sessions .panels {
-  gap: 2px;
-  padding: 0;
-  background: var(--border);
+  gap: 8px;
+  padding: 10px 12px 12px;
 }
 
 .sessions .panel {
-  border: 1px solid transparent;
-  border-radius: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 10px;
 }
 
 .sessions .panel.active {
@@ -888,8 +889,9 @@ input:focus-visible {
   border-bottom: 1px solid var(--border);
 }
 
+/* A página do jogo é um retângulo: a margem deixa a borda arredondada aparecer. */
 .sessions .panel .game-area {
-  margin: 0;
+  margin: 0 6px 6px;
   border: 0;
 }
 
@@ -907,4 +909,129 @@ input:focus-visible {
   padding: 24px;
   max-width: 360px;
   text-align: center;
+}
+
+/* ---------- Topo no estilo navegador ---------- */
+
+:root {
+  --titlebar: 46px;
+  /* Largura dos botões nativos da janela, sobre o canto superior direito. */
+  --window-controls: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw));
+}
+
+.stage {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.stage > .content {
+  flex: 1;
+  min-height: 0;
+}
+
+.titlebar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: var(--titlebar);
+  padding: 0 14px;
+  color: var(--muted);
+  font-size: 12px;
+  background: var(--bg-elev);
+  border-bottom: 1px solid var(--border);
+  user-select: none;
+  -webkit-app-region: drag;
+}
+
+.topbar {
+  flex: none;
+  gap: 4px;
+  height: var(--titlebar);
+  min-height: 0;
+  padding: 0 calc(var(--window-controls) + 8px) 0 8px;
+  user-select: none;
+  -webkit-app-region: drag;
+}
+
+.topbar button,
+.topbar select,
+.topbar .chip,
+.modal {
+  -webkit-app-region: no-drag;
+}
+
+/* Muitas abas encolhem, como no navegador, em vez de criar rolagem. */
+.topbar .tabs {
+  flex: 0 1 auto;
+  padding: 9px 0 0;
+  overflow: hidden;
+}
+
+.topbar .tabs li {
+  flex: 0 1 auto;
+  min-width: 48px;
+}
+
+.topbar .tab {
+  min-width: 0;
+  max-width: 200px;
+  padding: 0 12px;
+  overflow: hidden;
+  font-size: 13px;
+}
+
+.topbar .tab > span:not(.dot) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Sempre sobra um pedaço livre para arrastar a janela. */
+.topbar .spacer {
+  min-width: 32px;
+}
+
+.topbar .chip {
+  padding: 1px 8px;
+  font-size: 11px;
+}
+
+.grid-size {
+  padding: 2px 4px;
+}
+
+.sessions .panels {
+  padding: 6px 10px 10px;
+}
+
+.sessions .panel-header {
+  min-height: 28px;
+}
+
+.panel-header .icon-button {
+  width: 22px;
+  height: 22px;
+}
+
+.panel-header .icon {
+  width: 13px;
+  height: 13px;
+}
+
+.panel-header .panel-title {
+  font-size: 13px;
+}
+
+.sessions .panel .game-area {
+  margin: 0 4px 4px;
+}
+
+.dock {
+  padding-top: 12px;
+}
+
+.dock-logo {
+  flex: none;
+  -webkit-app-region: drag;
 }

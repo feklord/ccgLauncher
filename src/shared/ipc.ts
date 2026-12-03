@@ -31,6 +31,7 @@ export const IpcChannels = {
   openLogs: 'app:open-logs',
   sessionsMemory: 'sessions:memory',
   sessionsZoom: 'sessions:zoom',
+  sessionsSetMuted: 'sessions:set-muted',
   sessionsClearData: 'sessions:clear-data',
   settingsSetAutoRecover: 'settings:set-auto-recover',
   /** main -> UI */
@@ -105,6 +106,7 @@ export interface CcgApi {
     place(id: string, bounds: ViewBounds | null, fit: boolean): Promise<void>;
     memory(): Promise<MemoryUsage>;
     zoom(id: string, step: ZoomStep): Promise<void>;
+    setMuted(id: string, muted: boolean): Promise<void>;
     /** Apaga o cache ou todos os dados de navegação da sessão. */
     clearData(id: string, what: ClearTarget): Promise<void>;
     /** Informa qual sessão está selecionada. */

@@ -564,6 +564,30 @@ test('clicar numa notificação leva até a sessão', async () => {
 
 const asked = () => app.evaluate(() => (globalThis as unknown as { asked: number }).asked);
 
+test('as abas ficam no topo sem passar por baixo dos botões da janela', async () => {
+  await addGame();
+  await newSession('Principal');
+  // Texto, porque os testes são verificados sem os tipos do DOM.
+  const layout = await win.evaluate<{
+    visible: boolean;
+    free: number;
+    lastRight: number;
+    barTop: number;
+  }>(`(() => {
+    const overlay = navigator.windowControlsOverlay;
+    const bar = document.querySelector('.topbar');
+    return {
+      visible: overlay.visible,
+      free: overlay.getTitlebarAreaRect().right,
+      lastRight: bar.lastElementChild.getBoundingClientRect().right,
+      barTop: bar.getBoundingClientRect().top,
+    };
+  })()`);
+  expect(layout.visible).toBe(true);
+  expect(layout.barTop).toBe(0);
+  expect(layout.lastRight).toBeLessThanOrEqual(layout.free);
+});
+
 test('o X pergunta só na primeira vez', async () => {
   await closeWindow();
   await expect.poll(windowVisible).toBe(false);
@@ -685,4 +709,35 @@ test('o ícone do site vira o ícone do jogo, sem substituir um já escolhido', 
   );
   site.closeAllConnections();
   site.close();
+});
+
+/** Quais páginas de jogo estão sem som, pelo id da sessão. */
+const isMuted = (id: string) =>
+  app.evaluate(({ webContents }, sessionId) => {
+    return webContents
+      .getAllWebContents()
+      .find((wc) => wc.session.storagePath?.endsWith(`session-${sessionId}`))!
+      .isAudioMuted();
+  }, id);
+
+test('silenciar vale por sessão, é lembrado, e há um botão para todas', async () => {
+  await addGame();
+  await newSession('Principal');
+  await newSession('Reserva');
+  const a = await idOf('Principal');
+  const b = await idOf('Reserva');
+
+  await win.getByRole('button', { name: 'Silenciar Reserva' }).click();
+  await expect.poll(() => isMuted(b)).toBe(true);
+  expect(await isMuted(a)).toBe(false);
+
+  await restart();
+  await expectStatuses(['ready', 'ready']);
+  expect(await isMuted(b)).toBe(true);
+  expect(await isMuted(a)).toBe(false);
+
+  await win.getByRole('button', { name: 'Silenciar todas' }).click();
+  await expect.poll(() => isMuted(a)).toBe(true);
+  await win.getByRole('button', { name: 'Ativar som de todas' }).click();
+  await expect.poll(async () => [await isMuted(a), await isMuted(b)]).toEqual([false, false]);
 });

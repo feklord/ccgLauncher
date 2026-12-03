@@ -1,5 +1,8 @@
 # Guia de uso do ccgLauncher
 
+O topo funciona como o de um navegador: as sessões são abas na própria barra da janela. Para mover a
+janela, arraste um espaço vazio dessa barra; dois cliques maximizam.
+
 ## Instalar
 
 1. Execute `ccgLauncher-Setup-<versão>.exe`.
@@ -33,6 +36,10 @@ Para jogar com outra conta, crie outra sessão (botão **+** na tela de Sessões
 O app avisa quando uma sessão para e precisa de você; clique no aviso para ir até ela. Alguns jogos
 também mandam avisos próprios. Para silenciar um jogo: **Biblioteca** > **Editar** e desmarque
 **Permitir notificações deste jogo**.
+
+## Som
+
+O ícone de alto-falante no painel silencia aquela sessão. O do topo silencia ou libera todas.
 
 ## Zoom e limpeza
 

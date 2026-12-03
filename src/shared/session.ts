@@ -11,6 +11,8 @@ export interface Session {
   createdAt: string;
   /** Zoom escolhido pelo usuário; 1 = padrão. */
   zoom: number;
+  /** Sem som. */
+  muted: boolean;
 }
 
 export type SessionStatus = 'closed' | 'loading' | 'ready' | 'error' | 'crashed';

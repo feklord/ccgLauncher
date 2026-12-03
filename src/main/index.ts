@@ -106,6 +106,10 @@ function createMainWindow(): BrowserWindow {
     backgroundColor: '#120d1f',
     icon: iconPath,
     autoHideMenuBar: true,
+    // Sem a barra de título do sistema: as abas ocupam o topo, como num navegador. Os botões de
+    // minimizar, maximizar e fechar continuam nativos, desenhados sobre o canto da interface.
+    titleBarStyle: 'hidden',
+    titleBarOverlay: { color: '#1b1430', symbolColor: '#ede9f8', height: 45 },
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,

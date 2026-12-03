@@ -97,6 +97,7 @@ export function registerIpcHandlers(
   // Adiado para a resposta chegar à interface antes de a janela fechar.
   handle(IpcChannels.quit, () => void setImmediate(() => app.quit()));
   handle(IpcChannels.sessionsMemory, () => sessions.memory());
+  handle(IpcChannels.sessionsSetMuted, (_event, id, muted) => sessions.setMuted(id, muted));
   handle(IpcChannels.sessionsZoom, (_event, id, step) => sessions.zoom(id, step));
   handle(IpcChannels.sessionsClearData, (_event, id, what) => sessions.clearData(id, what));
   handle(IpcChannels.settingsSetAutoRecover, (_event, value) => settings.setAutoRecover(value));

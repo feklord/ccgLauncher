@@ -62,33 +62,39 @@ export function App() {
         onPlay={play}
         onAddGame={addGame}
       />
-      <main className={view === 'sessions' ? 'content flush' : 'content'}>
-        {view === 'library' && (
-          <LibraryView
-            library={library}
-            sessions={sessions.sessions}
-            adding={addingGame}
-            onAddingDone={() => setAddingGame(false)}
-            onSessionOpened={showSession}
-          />
+      <div className="stage">
+        {/* Telas sem abas ganham uma faixa para arrastar a janela. */}
+        {!(view === 'sessions' && sessions.sessions.length > 0) && (
+          <div className="titlebar">ccgLauncher</div>
         )}
-        {view === 'sessions' && (
-          <SessionsView
-            data={sessions}
-            games={library.games}
-            activeId={activeSession}
-            onSelect={select}
-            minimized={minimized}
-            onMinimize={minimize}
-            expanded={wide}
-            onExpand={setExpanded}
-            newSessionFor={newSessionFor}
-            onNewSessionDone={() => setNewSessionFor(null)}
-            onAddGame={addGame}
-          />
-        )}
-        {view === 'settings' && <SettingsView />}
-      </main>
+        <main className={view === 'sessions' ? 'content flush' : 'content'}>
+          {view === 'library' && (
+            <LibraryView
+              library={library}
+              sessions={sessions.sessions}
+              adding={addingGame}
+              onAddingDone={() => setAddingGame(false)}
+              onSessionOpened={showSession}
+            />
+          )}
+          {view === 'sessions' && (
+            <SessionsView
+              data={sessions}
+              games={library.games}
+              activeId={activeSession}
+              onSelect={select}
+              minimized={minimized}
+              onMinimize={minimize}
+              expanded={wide}
+              onExpand={setExpanded}
+              newSessionFor={newSessionFor}
+              onNewSessionDone={() => setNewSessionFor(null)}
+              onAddGame={addGame}
+            />
+          )}
+          {view === 'settings' && <SettingsView />}
+        </main>
+      </div>
     </div>
   );
 }

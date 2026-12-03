@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import type { Game } from '../../../shared/library';
 import { GRID_SIZES, type SessionState } from '../../../shared/session';
 import { GameIcon } from '../components/GameIcon';
-import { IconButton } from '../components/Icon';
+import { Icon, IconButton } from '../components/Icon';
 import { OpenGameDialog } from '../components/OpenGameDialog';
 import {
   ClearDialog,
@@ -82,6 +82,10 @@ export function SessionsView(props: Props) {
     }
   }
 
+  const allMuted = sessions.length > 0 && sessions.every((s) => s.muted);
+  const muteAll = () =>
+    void run(() => Promise.all(sessions.map((s) => window.ccg.sessions.setMuted(s.id, !allMuted))));
+
   const reloadAll = () =>
     void run(() =>
       Promise.all(
@@ -119,6 +123,7 @@ export function SessionsView(props: Props) {
                   >
                     <GameIcon name={game?.name ?? '?'} icon={game?.icon ?? null} />
                     <span>{session.name}</span>
+                    {session.muted && <Icon name="muted" />}
                     <span className={`dot ${session.status}`} />
                   </button>
                 </li>
@@ -156,6 +161,11 @@ export function SessionsView(props: Props) {
             icon={single ? 'grid' : 'single'}
             label={single ? 'Ver em grade' : 'Ver uma'}
             onClick={() => setSingle(!single)}
+          />
+          <IconButton
+            icon={allMuted ? 'muted' : 'sound'}
+            label={allMuted ? 'Ativar som de todas' : 'Silenciar todas'}
+            onClick={muteAll}
           />
           <IconButton icon="reload" label="Recarregar todas" onClick={reloadAll} />
           <IconButton
@@ -209,6 +219,9 @@ export function SessionsView(props: Props) {
               }}
               onZoom={(step) => void run(() => window.ccg.sessions.zoom(session.id, step))}
               onMinimize={() => props.onMinimize(session.id)}
+              onToggleSound={() =>
+                void run(() => window.ccg.sessions.setMuted(session.id, !session.muted))
+              }
               onReload={() => void run(() => window.ccg.sessions.reload(session.id))}
               onOpen={() => void run(() => window.ccg.sessions.open(session.id))}
               onClose={() => {

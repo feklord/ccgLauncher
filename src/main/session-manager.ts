@@ -165,6 +165,7 @@ export class SessionManager {
       zoom: saved.zoom,
       attempts: { error: 0, crashed: 0 },
     };
+    view.webContents.setAudioMuted(saved.muted);
     this.open.set(saved.id, entry);
     window.contentView.addChildView(view);
     this.watch(saved.id, entry);
@@ -261,6 +262,17 @@ export class SessionManager {
     this.store.setZoom(id, stepZoom(saved.zoom, step));
     const entry = this.open.get(id);
     if (entry) this.applyZoom(id, entry);
+    this.emit();
+  }
+
+  setMuted(id: unknown, muted: unknown): void {
+    if (!isSessionId(id) || typeof muted !== 'boolean' || !this.store.get(id)) return;
+    this.store.setMuted(id, muted);
+    const entry = this.open.get(id);
+    if (entry) {
+      entry.view.webContents.setAudioMuted(muted);
+      for (const popup of entry.popups) popup.webContents.setAudioMuted(muted);
+    }
     this.emit();
   }
 
@@ -431,6 +443,7 @@ export class SessionManager {
       () => this.window,
       (popup) => {
         entry.popups.add(popup);
+        popup.webContents.setAudioMuted(this.store.get(id)?.muted ?? false);
         popup.once('closed', () => entry.popups.delete(popup));
       },
     );
