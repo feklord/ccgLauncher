@@ -1042,9 +1042,39 @@ input:focus-visible {
   white-space: nowrap;
 }
 
-.dock-button.update {
-  color: var(--ok);
-  box-shadow: inset 0 0 0 1px var(--ok);
+/* Aviso de versão nova no topo; precisa ser clicável dentro da área de arrastar. */
+.update-button {
+  all: unset;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  margin-left: 4px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: var(--ok);
+  color: #06281a;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  -webkit-app-region: no-drag;
+}
+
+.update-button:hover {
+  filter: brightness(1.1);
+}
+
+.update-button:focus-visible {
+  outline: 2px solid var(--text);
+}
+
+.update-button .icon {
+  width: 14px;
+  height: 14px;
+}
+
+.titlebar {
+  padding-right: calc(var(--window-controls) + 8px);
 }
 
 .setting.update {

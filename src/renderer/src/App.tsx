@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { Game } from '../../shared/library';
 import { neighborTab, type TabShortcut } from '../../shared/tabs';
 import { Dock, type ViewId } from './components/Dock';
+import { UpdateButton } from './components/UpdateButton';
 import { useGames } from './useGames';
 import { useFlag } from './usePreference';
 import { activeOf, useSessions } from './useSessions';
@@ -21,8 +22,6 @@ export function App() {
   const library = useGames();
   const updates = useUpdates();
   const [section, setSection] = useState<SectionId>('general');
-  const newVersion =
-    updates?.status === 'ready' || updates?.status === 'available' ? updates.version : null;
   /** Sessões fora da grade, mas ainda rodando. */
   const [minimized, setMinimized] = useState<ReadonlySet<string>>(new Set());
   /** Selecionar uma sessão sempre a traz de volta à grade. */
@@ -96,16 +95,15 @@ export function App() {
         onNavigate={setView}
         onPlay={play}
         onAddGame={addGame}
-        update={newVersion}
-        onShowUpdate={() => {
-          setSection('about');
-          setView('settings');
-        }}
       />
       <div className="stage">
         {/* Telas sem abas ganham uma faixa para arrastar a janela. */}
         {!(view === 'sessions' && sessions.sessions.length > 0) && (
-          <div className="titlebar">ccgLauncher</div>
+          <div className="titlebar">
+            ccgLauncher
+            <span className="spacer" />
+            <UpdateButton state={updates} />
+          </div>
         )}
         <main className={view === 'sessions' ? 'content flush' : 'content'}>
           {view === 'library' && (
@@ -126,6 +124,7 @@ export function App() {
               minimized={minimized}
               onMinimize={minimize}
               onCloseTab={closeTab}
+              updates={updates}
               expanded={wide}
               onExpand={setExpanded}
               newSessionFor={newSessionFor}

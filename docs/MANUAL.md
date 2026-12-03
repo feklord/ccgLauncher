@@ -28,9 +28,11 @@ Baixe em [Releases](https://github.com/feklord/ccgLauncher/releases/latest) e si
 A partir da versão 0.6.0:
 
 - **Windows e AppImage:** o app procura versões novas ao abrir e a cada 4 horas, e baixa sozinho.
-  Quando está pronta, aparece um botão verde na barra da esquerda; clique nele e em **Reiniciar e
-  atualizar**. Se preferir não reiniciar agora, ela é instalada quando você sair do app.
-- **Arch (`.pacman`):** o app só avisa. Clique no botão verde, abra a página de download e instale com
+  Quando está pronta, aparece o botão verde **Atualizar** (na 0.7.0 ele fica na barra da esquerda; nas
+  seguintes, no topo, ao lado dos botões da janela). Nas versões com o botão no topo, um clique já
+  reinicia e atualiza. Se não clicar, ela é instalada quando você sair do app pela bandeja
+  (**Sair**).
+- **Arch (`.pacman`):** o app só avisa. O botão verde abre a página de download; instale com
   `sudo pacman -U`.
 - Para verificar na hora: **Configurações** > **Sobre** > **Procurar atualizações**.
 

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { Game } from '../../../shared/library';
+import type { UpdateState } from '../../../shared/update';
 import { GRID_SIZES, type SessionState } from '../../../shared/session';
 import { IconButton } from '../components/Icon';
 import { OpenGameDialog } from '../components/OpenGameDialog';
@@ -12,6 +13,7 @@ import {
 import { SessionPanel } from '../components/SessionPanel';
 import { SessionTabs } from '../components/SessionTabs';
 import { StartCard } from '../components/StartCard';
+import { UpdateButton } from '../components/UpdateButton';
 import { errorMessage } from '../errors';
 import { useMemory } from '../useMemory';
 import { useChoice, useFlag } from '../usePreference';
@@ -25,6 +27,7 @@ interface Props {
   minimized: ReadonlySet<string>;
   onMinimize: (id: string) => void;
   onCloseTab: (id: string) => void;
+  updates: UpdateState | null;
   /** Barra lateral recolhida para os jogos ocuparem a janela. */
   expanded: boolean;
   onExpand: (expanded: boolean) => void;
@@ -156,6 +159,7 @@ export function SessionsView(props: Props) {
               onExpand(!expanded);
             }}
           />
+          <UpdateButton state={props.updates} />
         </div>
       )}
 

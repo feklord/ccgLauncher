@@ -620,27 +620,37 @@ test('o modo de memória é salvo, pede reinício e vale na próxima abertura', 
   expect(await jsFlags()).toBe('');
 });
 
-test('uma versão nova aparece na barra e leva ao botão de atualizar', async () => {
-  const dockButton = win.getByRole('button', { name: 'Atualização 9.9.9 disponível' });
-  await expect(dockButton).toHaveCount(0);
+test('uma versão nova vira um botão no topo, em qualquer tela', async () => {
+  const button = win.getByRole('button', { name: 'Baixar a versão 9.9.9' });
+  await expect(button).toHaveCount(0);
+  await app.evaluate(({ shell }) => {
+    const g = globalThis as unknown as { opened: string[] };
+    g.opened = [];
+    shell.openExternal = async (url: string) => void g.opened.push(url);
+  });
   // Fora de uma instalação não há download de verdade: enviamos o aviso que o main enviaria.
   const announce = () =>
     app.evaluate(({ BrowserWindow }) =>
       BrowserWindow.getAllWindows()[0]!.webContents.send('updates:changed', {
-        mode: 'auto',
-        status: 'ready',
+        mode: 'manual',
+        status: 'available',
         version: '9.9.9',
-        percent: 100,
+        percent: 0,
       }),
     );
   await expect
     .poll(async () => {
       await announce();
-      return dockButton.count();
+      return button.count();
     })
     .toBe(1);
-  await dockButton.click();
-  await expect(win.getByRole('button', { name: 'Reiniciar e atualizar' })).toBeVisible();
+  await addGame();
+  await newSession('Principal');
+  await expect(button).toBeVisible();
+  await button.click();
+  await expect
+    .poll(() => app.evaluate(() => (globalThis as unknown as { opened: string[] }).opened))
+    .toEqual(['https://github.com/feklord/ccgLauncher/releases/latest']);
 });
 
 const tabList = () => win.getByRole('list', { name: 'Lista de sessões' });

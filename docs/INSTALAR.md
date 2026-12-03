@@ -40,7 +40,7 @@ chmod +x ccgLauncher-*-x86_64.AppImage
 ## Atualizar
 
 Da versão 0.6.0 em diante, no Windows e no AppImage o app baixa as versões novas sozinho e mostra um
-botão verde para reiniciar. No Arch ele avisa, e você instala o `.pacman` novo.
+botão verde **Atualizar**. No Arch ele avisa, e você instala o `.pacman` novo.
 
 Para sair de uma versão anterior à 0.6.0, feche o app (ícone da vaquinha > **Sair**) e instale a nova
 por cima. Biblioteca, sessões e logins são mantidos.
