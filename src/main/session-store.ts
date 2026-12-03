@@ -1,0 +1,138 @@
+import { randomUUID } from 'node:crypto';
+import { cleanSessionName, isSessionId, type Session } from '../shared/session';
+import { readJsonSafe, writeJsonAtomic } from './json-file';
+
+const FILE_VERSION = 1;
+
+interface SessionsFile {
+  sessions: Session[];
+  /** Sessões excluídas cujas pastas ainda precisam ser apagadas do disco. */
+  pendingDelete: string[];
+  /** Sessões que estavam abertas (o usuário não clicou em Fechar). */
+  open: string[];
+  /** Última sessão mostrada na tela. */
+  lastActive: string | null;
+}
+
+/** Metadados das sessões. Não depende do Electron. */
+export class SessionStore {
+  private data: SessionsFile;
+  readonly warning: string | null;
+
+  constructor(private readonly path: string) {
+    const loaded = readJsonSafe(path, 'sessões', parseSessions);
+    this.data = loaded.data ?? { sessions: [], pendingDelete: [], open: [], lastActive: null };
+    this.warning = loaded.warning;
+  }
+
+  list(): Session[] {
+    return this.data.sessions.map((session) => ({ ...session }));
+  }
+
+  get(id: unknown): Session | null {
+    const found = this.data.sessions.find((session) => session.id === id);
+    return found ? { ...found } : null;
+  }
+
+  create(gameId: string, name: unknown): Session {
+    const used = new Set(this.data.sessions.filter((s) => s.gameId === gameId).map((s) => s.name));
+    let n = 1;
+    while (used.has(`Sessão ${n}`)) n++;
+    const session: Session = {
+      id: randomUUID(),
+      gameId,
+      name: cleanSessionName(name) ?? `Sessão ${n}`,
+      createdAt: new Date().toISOString(),
+    };
+    this.commit({ ...this.data, sessions: [...this.data.sessions, session] });
+    return { ...session };
+  }
+
+  /** false se a sessão não existe ou o nome é vazio. */
+  rename(id: unknown, name: unknown): boolean {
+    const clean = cleanSessionName(name);
+    if (!clean || !this.get(id)) return false;
+    this.commit({
+      ...this.data,
+      sessions: this.data.sessions.map((s) => (s.id === id ? { ...s, name: clean } : s)),
+    });
+    return true;
+  }
+
+  remove(id: string): boolean {
+    if (!this.get(id)) return false;
+    this.commit({
+      sessions: this.data.sessions.filter((s) => s.id !== id),
+      pendingDelete: [...this.data.pendingDelete, id],
+      open: this.data.open.filter((other) => other !== id),
+      lastActive: this.data.lastActive === id ? null : this.data.lastActive,
+    });
+    return true;
+  }
+
+  openIds(): string[] {
+    return [...this.data.open];
+  }
+
+  setOpen(id: string, open: boolean): void {
+    if (!this.get(id) || this.data.open.includes(id) === open) return;
+    const next = open ? [...this.data.open, id] : this.data.open.filter((other) => other !== id);
+    this.commit({ ...this.data, open: next });
+  }
+
+  lastActive(): string | null {
+    return this.data.lastActive;
+  }
+
+  setLastActive(id: string): void {
+    if (this.data.lastActive === id || !this.get(id)) return;
+    this.commit({ ...this.data, lastActive: id });
+  }
+
+  pendingDelete(): string[] {
+    return [...this.data.pendingDelete];
+  }
+
+  clearPending(ids: string[]): void {
+    if (ids.length === 0) return;
+    this.commit({
+      ...this.data,
+      pendingDelete: this.data.pendingDelete.filter((id) => !ids.includes(id)),
+    });
+  }
+
+  private commit(next: SessionsFile): void {
+    writeJsonAtomic(this.path, { version: FILE_VERSION, ...next });
+    this.data = next;
+  }
+}
+
+function parseSessions(raw: unknown): SessionsFile {
+  const data = raw as Partial<Record<keyof SessionsFile | 'version', unknown>>;
+  if (
+    data.version !== FILE_VERSION ||
+    !Array.isArray(data.sessions) ||
+    !Array.isArray(data.pendingDelete)
+  ) {
+    throw new Error('Formato de sessões desconhecido');
+  }
+  // Os IDs viram nomes de pasta: só UUIDs são aceitos.
+  if (!data.pendingDelete.every(isSessionId)) throw new Error('Exclusão pendente inválida');
+  const sessions = data.sessions.map((item: unknown): Session => {
+    const s = item as Partial<Session>;
+    const name = cleanSessionName(s.name);
+    if (!isSessionId(s.id) || typeof s.gameId !== 'string' || !name) {
+      throw new Error('Sessão inválida');
+    }
+    return { id: s.id, gameId: s.gameId, name, createdAt: String(s.createdAt ?? '') };
+  });
+  // Campos novos: arquivos gravados antes deles continuam válidos.
+  const known = new Set(sessions.map((s) => s.id));
+  const isKnown = (id: unknown): id is string => typeof id === 'string' && known.has(id);
+  return {
+    sessions,
+    pendingDelete: data.pendingDelete,
+    open: Array.isArray(data.open) ? data.open.filter(isKnown) : [],
+    lastActive: isKnown(data.lastActive) ? data.lastActive : null,
+  };
+}

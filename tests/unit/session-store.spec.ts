@@ -1,0 +1,68 @@
+import { test, expect } from '@playwright/test';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { SessionStore } from '../../src/main/session-store';
+import { parseBounds } from '../../src/shared/session';
+
+let dir: string;
+let file: string;
+
+test.beforeEach(() => {
+  dir = mkdtempSync(join(tmpdir(), 'ccg-unit-'));
+  file = join(dir, 'sessions.json');
+});
+
+test.afterEach(() => rmSync(dir, { recursive: true, force: true }));
+
+test('cria, renomeia sem trocar o id, exclui e persiste', () => {
+  const store = new SessionStore(file);
+  const first = store.create('jogo', '');
+  const second = store.create('jogo', '  Conta principal ');
+  expect(first.name).toBe('Sessão 1');
+  expect(second.name).toBe('Conta principal');
+  expect(first.id).not.toBe(second.id);
+
+  expect(store.rename(first.id, 'Outra')).toBe(true);
+  expect(store.rename(first.id, '   ')).toBe(false);
+  expect(new SessionStore(file).get(first.id)?.name).toBe('Outra');
+
+  expect(store.remove(first.id)).toBe(true);
+  const reloaded = new SessionStore(file);
+  expect(reloaded.list().map((s) => s.id)).toEqual([second.id]);
+  expect(reloaded.pendingDelete()).toEqual([first.id]);
+  reloaded.clearPending([first.id]);
+  expect(new SessionStore(file).pendingDelete()).toEqual([]);
+});
+
+test('recusa ids que poderiam escapar da pasta de dados', () => {
+  writeFileSync(file, JSON.stringify({ version: 1, sessions: [], pendingDelete: ['../../x'] }));
+  const store = new SessionStore(file);
+  expect(store.pendingDelete()).toEqual([]);
+  expect(store.warning).toContain('corrompido');
+});
+
+test('valida o retângulo vindo da interface', () => {
+  expect(parseBounds({ x: 0, y: 1, width: 2, height: 3 })).not.toBeNull();
+  for (const bad of [null, {}, { x: -1, y: 0, width: 1, height: 1 }, { x: 0, y: 0, width: NaN }]) {
+    expect(parseBounds(bad)).toBeNull();
+  }
+});
+
+test('lê arquivos antigos, sem o registro de sessões abertas', () => {
+  const id = '11111111-1111-1111-1111-111111111111';
+  const session = { id, gameId: 'jogo', name: 'Antiga', createdAt: '' };
+  writeFileSync(file, JSON.stringify({ version: 1, sessions: [session], pendingDelete: [] }));
+  const store = new SessionStore(file);
+  expect(store.warning).toBeNull();
+  expect(store.openIds()).toEqual([]);
+
+  store.setOpen(id, true);
+  store.setLastActive(id);
+  const reloaded = new SessionStore(file);
+  expect(reloaded.openIds()).toEqual([id]);
+  expect(reloaded.lastActive()).toBe(id);
+  reloaded.remove(id);
+  expect(reloaded.openIds()).toEqual([]);
+  expect(reloaded.lastActive()).toBeNull();
+});

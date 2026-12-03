@@ -1,0 +1,273 @@
+import { app, session as electronSession, WebContentsView, type BrowserWindow } from 'electron';
+import { rmSync } from 'node:fs';
+import { join } from 'node:path';
+import {
+  isSessionId,
+  partitionDirName,
+  partitionName,
+  type SessionState,
+  type SessionStatus,
+  type ViewBounds,
+} from '../shared/session';
+import type { RestoreMode } from '../shared/settings';
+import { GAME_WEB_PREFERENCES, guardGameContents, hardenGameSession } from './game-security';
+import type { LibraryStore } from './library-store';
+import type { SessionStore } from './session-store';
+
+interface OpenSession {
+  view: WebContentsView;
+  status: Exclude<SessionStatus, 'closed'>;
+  error: string | null;
+  popups: Set<BrowserWindow>;
+}
+
+/** Erro -3 do Chromium: navegação interrompida por outra; não é falha. */
+const ERR_ABORTED = -3;
+
+/** Cria, mostra e encerra as views de jogo. Cada sessão tem sua própria partition. */
+export class SessionManager {
+  private readonly open = new Map<string, OpenSession>();
+  /** Partitions usadas nesta execução, para gravar tudo antes de sair. */
+  private readonly used = new Set<string>();
+  private window: BrowserWindow | null = null;
+  private visibleId: string | null = null;
+  /** Sessão reaberta na inicialização que a interface deve mostrar. */
+  private restored: string | null = null;
+  private bounds: ViewBounds = { x: 0, y: 0, width: 1024, height: 700 };
+
+  constructor(
+    private readonly store: SessionStore,
+    private readonly library: LibraryStore,
+    private readonly onChange: (sessions: SessionState[]) => void,
+  ) {}
+
+  /** Apaga as pastas de sessões excluídas. Chamar antes de abrir qualquer sessão. */
+  purgeDeleted(): void {
+    const done = this.store.pendingDelete().filter((id) => {
+      try {
+        rmSync(join(app.getPath('sessionData'), 'Partitions', partitionDirName(id)), {
+          recursive: true,
+          force: true,
+        });
+        return true;
+      } catch (error) {
+        console.error('Não foi possível apagar os dados da sessão', id, error);
+        return false;
+      }
+    });
+    this.store.clearPending(done);
+  }
+
+  attach(window: BrowserWindow): void {
+    this.window = window;
+    // As views não são destruídas junto com a janela: encerramos explicitamente.
+    window.on('close', () => {
+      this.closeAll();
+      this.window = null;
+    });
+    // Se a interface recarregar, ela reenviará o que deve ficar visível.
+    window.webContents.on('did-start-loading', () => this.setVisible(null, null));
+  }
+
+  /** Reabre sessões conforme a preferência. Chamar uma vez, depois de attach(). */
+  restore(mode: RestoreMode): void {
+    const wasOpen = this.store.openIds();
+    const last = this.store.lastActive();
+    const wanted =
+      mode === 'open' ? wasOpen : mode === 'last' ? wasOpen.filter((id) => id === last) : [];
+    // O que não for reaberto passa a contar como fechado.
+    for (const id of wasOpen) if (!wanted.includes(id)) this.store.setOpen(id, false);
+    for (const id of wanted) this.openSession(id);
+    this.restored = (last && this.open.has(last) ? last : [...this.open.keys()][0]) ?? null;
+  }
+
+  restoredId(): string | null {
+    return this.restored && this.open.has(this.restored) ? this.restored : null;
+  }
+
+  list(): SessionState[] {
+    return this.store.list().map((saved) => {
+      const live = this.open.get(saved.id);
+      return { ...saved, status: live?.status ?? 'closed', error: live?.error ?? null };
+    });
+  }
+
+  /** Cria uma sessão nova e já a abre. Devolve o id, ou null se o jogo não existe. */
+  create(gameId: unknown, name: unknown): string | null {
+    const game = this.library.list().find((g) => g.id === gameId);
+    if (!game) return null;
+    const saved = this.store.create(game.id, name);
+    this.openSession(saved.id);
+    return saved.id;
+  }
+
+  openSession(id: unknown): boolean {
+    const saved = this.store.get(id);
+    const window = this.window;
+    if (!saved || !window) return false;
+    if (this.open.has(saved.id)) return true;
+    const game = this.library.list().find((g) => g.id === saved.gameId);
+    if (!game) return false;
+
+    const partition = partitionName(saved.id);
+    hardenGameSession(electronSession.fromPartition(partition));
+    this.used.add(partition);
+
+    const view = new WebContentsView({ webPreferences: { ...GAME_WEB_PREFERENCES, partition } });
+    view.setBackgroundColor('#ffffff');
+    view.setBounds(this.scaled(this.bounds));
+    view.setVisible(false);
+    const entry: OpenSession = { view, status: 'loading', error: null, popups: new Set() };
+    this.open.set(saved.id, entry);
+    window.contentView.addChildView(view);
+    this.watch(saved.id, entry);
+
+    this.store.setOpen(saved.id, true);
+    this.load(entry, game.url);
+    this.emit();
+    return true;
+  }
+
+  /** Libera a memória. Cookies e dados da sessão continuam salvos. */
+  close(id: unknown): void {
+    const entry = typeof id === 'string' ? this.open.get(id) : undefined;
+    if (!entry) return;
+    this.dispose(id as string, entry);
+    // Só um fechamento pedido conta; encerrar o app mantém a sessão como aberta.
+    this.store.setOpen(id as string, false);
+    this.emit();
+  }
+
+  closeAll(): void {
+    for (const [id, entry] of [...this.open]) this.dispose(id, entry);
+  }
+
+  reload(id: unknown): void {
+    if (!isSessionId(id)) return;
+    const entry = this.open.get(id);
+    if (!entry) return;
+    if (entry.status === 'ready' || entry.status === 'loading') {
+      entry.view.webContents.reload();
+      return;
+    }
+    const gameId = this.store.get(id)?.gameId;
+    const game = this.library.list().find((g) => g.id === gameId);
+    if (game) this.load(entry, game.url);
+  }
+
+  rename(id: unknown, name: unknown): void {
+    if (this.store.rename(id, name)) this.emit();
+  }
+
+  /** Fecha a sessão e apaga cookies, armazenamento e cache dela. */
+  async delete(id: unknown): Promise<void> {
+    if (!isSessionId(id) || !this.store.get(id)) return;
+    this.close(id);
+    const ses = electronSession.fromPartition(partitionName(id));
+    // Registra a exclusão primeiro: se o app cair, a pasta é apagada na próxima abertura.
+    this.store.remove(id);
+    this.emit();
+    await ses.clearStorageData();
+    await ses.clearCache();
+    await ses.clearAuthCache();
+    await ses.cookies.flushStore();
+  }
+
+  async deleteByGame(gameId: unknown): Promise<void> {
+    for (const saved of this.store.list()) {
+      if (saved.gameId === gameId) await this.delete(saved.id);
+    }
+  }
+
+  /** Define qual sessão aparece (ou nenhuma) e onde. */
+  setVisible(id: string | null, bounds: ViewBounds | null): void {
+    if (bounds) this.bounds = bounds;
+    this.visibleId = id;
+    if (id && this.open.has(id)) this.store.setLastActive(id);
+    for (const [openId, entry] of this.open) {
+      if (bounds) entry.view.setBounds(this.scaled(bounds));
+      entry.view.setVisible(openId === this.visibleId);
+    }
+  }
+
+  /** Força a gravação de cookies e local storage em disco. */
+  async flush(): Promise<void> {
+    await Promise.all(
+      [...this.used].map(async (partition) => {
+        const ses = electronSession.fromPartition(partition);
+        ses.flushStorageData();
+        await ses.cookies.flushStore();
+      }),
+    );
+  }
+
+  private scaled(bounds: ViewBounds): ViewBounds {
+    // A interface mede em pixels CSS; o zoom da janela muda essa escala.
+    const zoom = this.window?.webContents.getZoomFactor() ?? 1;
+    return {
+      x: Math.round(bounds.x * zoom),
+      y: Math.round(bounds.y * zoom),
+      width: Math.round(bounds.width * zoom),
+      height: Math.round(bounds.height * zoom),
+    };
+  }
+
+  private load(entry: OpenSession, url: string): void {
+    // A falha chega por 'did-fail-load'; aqui só evitamos a rejeição solta.
+    entry.view.webContents.loadURL(url).catch(() => undefined);
+  }
+
+  private watch(id: string, entry: OpenSession): void {
+    const contents = entry.view.webContents;
+    const update = (status: OpenSession['status'], error: string | null = null) => {
+      if (this.open.get(id) !== entry) return;
+      if (entry.status === status && entry.error === error) return;
+      entry.status = status;
+      entry.error = error;
+      this.emit();
+    };
+
+    contents.on('did-start-navigation', (details) => {
+      if (details.isMainFrame && !details.isSameDocument) update('loading');
+    });
+    contents.on('did-fail-load', (_event, code, description, _url, isMainFrame) => {
+      if (!isMainFrame || code === ERR_ABORTED) return;
+      update('error', `Não foi possível abrir o jogo (${description || code}).`);
+    });
+    contents.on('did-stop-loading', () => {
+      if (entry.status === 'loading') update('ready');
+    });
+    contents.on('render-process-gone', (_event, details) => {
+      update('crashed', `A sessão parou de funcionar (${details.reason}).`);
+    });
+    // Jogos com aviso "deseja sair?" não podem travar o recarregar.
+    contents.on('will-prevent-unload', (event) => event.preventDefault());
+    // A própria página chamou window.close().
+    contents.once('destroyed', () => {
+      if (this.open.get(id) === entry) this.close(id);
+    });
+
+    guardGameContents(
+      contents,
+      () => this.window,
+      (popup) => {
+        entry.popups.add(popup);
+        popup.once('closed', () => entry.popups.delete(popup));
+      },
+    );
+  }
+
+  private dispose(id: string, entry: OpenSession): void {
+    this.open.delete(id);
+    if (this.visibleId === id) this.visibleId = null;
+    for (const popup of entry.popups) if (!popup.isDestroyed()) popup.destroy();
+    if (this.window && !this.window.isDestroyed()) {
+      this.window.contentView.removeChildView(entry.view);
+    }
+    if (!entry.view.webContents.isDestroyed()) entry.view.webContents.close();
+  }
+
+  private emit(): void {
+    this.onChange(this.list());
+  }
+}
