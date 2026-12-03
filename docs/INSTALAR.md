@@ -48,3 +48,6 @@ logins são mantidos.
 2. Clique em **Abrir**, crie uma sessão e faça login dentro do jogo.
 
 Os logins ficam salvos só no seu computador.
+
+Todos os botões e soluções de problemas estão no
+[manual de utilização](https://github.com/feklord/ccgLauncher/blob/main/docs/MANUAL.md).

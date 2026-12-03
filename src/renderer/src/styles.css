@@ -1035,3 +1035,9 @@ input:focus-visible {
   flex: none;
   -webkit-app-region: drag;
 }
+
+/* Estado e memória numa linha só; quem encolhe é o nome do jogo. */
+.panel-header .panel-status {
+  flex: none;
+  white-space: nowrap;
+}

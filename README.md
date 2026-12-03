@@ -4,7 +4,8 @@ Launcher desktop para jogos idle e browser games, com várias sessões isoladas 
 
 > Status: **Etapas 1 a 5** concluídas.
 
-Para quem só vai usar o app: [guia de uso](docs/GUIA.md).
+Para quem vai usar o app: **[baixar](https://github.com/feklord/ccgLauncher/releases/latest)** ·
+[guia de instalação](docs/INSTALAR.md) · [manual de utilização](docs/MANUAL.md).
 
 ## Requisitos
 
@@ -112,6 +113,9 @@ O instalador não tem assinatura digital: o Windows mostra "O Windows protegeu o
 O app instalado e o `npm run dev` usam a mesma pasta de dados: feche um antes de abrir o outro.
 
 ## Publicar uma versão
+
+Toda mudança que o usuário percebe atualiza o [manual](docs/MANUAL.md) (texto, versão e capturas em
+`docs/img/`) no mesmo commit.
 
 1. Atualize a versão (`npm version <x.y.z> --no-git-tag-version` e o teste que a confere) e faça o commit.
 2. Envie a tag: `git tag v<x.y.z>` e `git push origin v<x.y.z>`.
