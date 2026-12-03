@@ -43,4 +43,9 @@ pacman:
     - libxtst
     - libnotify
     - xdg-utils
-publish: null
+# Gera os arquivos que o app consulta para se atualizar (latest*.yml). O envio é feito pelo
+# fluxo de Release, não pelo electron-builder.
+publish:
+  provider: github
+  owner: feklord
+  repo: ccgLauncher

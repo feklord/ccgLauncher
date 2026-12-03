@@ -620,6 +620,29 @@ test('o modo de memória é salvo, pede reinício e vale na próxima abertura', 
   expect(await jsFlags()).toBe('');
 });
 
+test('uma versão nova aparece na barra e leva ao botão de atualizar', async () => {
+  const dockButton = win.getByRole('button', { name: 'Atualização 9.9.9 disponível' });
+  await expect(dockButton).toHaveCount(0);
+  // Fora de uma instalação não há download de verdade: enviamos o aviso que o main enviaria.
+  const announce = () =>
+    app.evaluate(({ BrowserWindow }) =>
+      BrowserWindow.getAllWindows()[0]!.webContents.send('updates:changed', {
+        mode: 'auto',
+        status: 'ready',
+        version: '9.9.9',
+        percent: 100,
+      }),
+    );
+  await expect
+    .poll(async () => {
+      await announce();
+      return dockButton.count();
+    })
+    .toBe(1);
+  await dockButton.click();
+  await expect(win.getByRole('button', { name: 'Reiniciar e atualizar' })).toBeVisible();
+});
+
 test('o X pergunta só na primeira vez', async () => {
   await closeWindow();
   await expect.poll(windowVisible).toBe(false);

@@ -120,6 +120,10 @@ Toda mudança que o usuário percebe atualiza o [manual](docs/MANUAL.md) (texto,
 1. Atualize a versão (`npm version <x.y.z> --no-git-tag-version` e o teste que a confere) e faça o commit.
 2. Envie a tag: `git tag v<x.y.z>` e `git push origin v<x.y.z>`.
 
+Os apps instalados (Windows e AppImage) baixam a nova Release sozinhos, então só envie a tag quando a
+versão estiver pronta para todos. Como não há assinatura digital, quem controlar a conta do GitHub
+controla o que os usuários instalam: mantenha a verificação em duas etapas ligada.
+
 O fluxo **Gerar instaladores** testa, monta o `.exe`, o `.pacman` e o `.AppImage` e publica tudo em
 **Releases** com o [guia de instalação](docs/INSTALAR.md). Os pacotes Linux precisam ser montados em
 Linux (`npm run dist:linux`).

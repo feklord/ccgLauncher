@@ -4,9 +4,10 @@ import { Dock, type ViewId } from './components/Dock';
 import { useGames } from './useGames';
 import { useFlag } from './usePreference';
 import { useSessions } from './useSessions';
+import { useUpdates } from './useUpdates';
 import { LibraryView } from './views/LibraryView';
 import { SessionsView } from './views/SessionsView';
-import { SettingsView } from './views/SettingsView';
+import { SettingsView, type SectionId } from './views/SettingsView';
 
 export function App() {
   const [view, setView] = useState<ViewId>('library');
@@ -16,6 +17,10 @@ export function App() {
   const [newSessionFor, setNewSessionFor] = useState<Game | null>(null);
   const [addingGame, setAddingGame] = useState(false);
   const library = useGames();
+  const updates = useUpdates();
+  const [section, setSection] = useState<SectionId>('general');
+  const newVersion =
+    updates?.status === 'ready' || updates?.status === 'available' ? updates.version : null;
   /** Sessões fora da grade, mas ainda rodando. */
   const [minimized, setMinimized] = useState<ReadonlySet<string>>(new Set());
   /** Selecionar uma sessão sempre a traz de volta à grade. */
@@ -61,6 +66,11 @@ export function App() {
         onNavigate={setView}
         onPlay={play}
         onAddGame={addGame}
+        update={newVersion}
+        onShowUpdate={() => {
+          setSection('about');
+          setView('settings');
+        }}
       />
       <div className="stage">
         {/* Telas sem abas ganham uma faixa para arrastar a janela. */}
@@ -92,7 +102,9 @@ export function App() {
               onAddGame={addGame}
             />
           )}
-          {view === 'settings' && <SettingsView />}
+          {view === 'settings' && (
+            <SettingsView section={section} onSection={setSection} updates={updates} />
+          )}
         </main>
       </div>
     </div>

@@ -2,6 +2,7 @@
  * Contrato entre main, preload e renderer.
  * Só tipos e constantes: nada aqui pode depender de Node ou do DOM.
  */
+import type { UpdateState } from './update';
 import type { FieldErrors, Game, GameInput } from './library';
 import type { ClearTarget, MemoryUsage, SessionState, ViewBounds, ZoomStep } from './session';
 import type { CloseAction, MemoryMode, RestoreMode, Settings } from './settings';
@@ -29,6 +30,12 @@ export const IpcChannels = {
   settingsSetCloseAction: 'settings:set-close-action',
   quit: 'app:quit',
   restart: 'app:restart',
+  updatesGet: 'updates:get',
+  updatesCheck: 'updates:check',
+  updatesInstall: 'updates:install',
+  updatesOpenDownloads: 'updates:open-downloads',
+  /** main -> UI */
+  updatesChanged: 'updates:changed',
   settingsSetMemoryMode: 'settings:set-memory-mode',
   openLogs: 'app:open-logs',
   sessionsMemory: 'sessions:memory',
@@ -100,6 +107,15 @@ export interface CcgApi {
     setRestore(mode: RestoreMode): Promise<Settings>;
     setCloseAction(action: CloseAction): Promise<Settings>;
     setAutoRecover(value: boolean): Promise<Settings>;
+  };
+  updates: {
+    get(): Promise<UpdateState>;
+    check(): Promise<void>;
+    /** Fecha o app, instala a versão já baixada e abre de novo. */
+    install(): Promise<void>;
+    openDownloads(): Promise<void>;
+    /** Devolve a função que cancela a inscrição. */
+    onChanged(listener: (state: UpdateState) => void): () => void;
   };
   sessions: {
     list(): Promise<SessionsSnapshot>;

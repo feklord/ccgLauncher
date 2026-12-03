@@ -8,7 +8,7 @@ Baixe **um** arquivo da lista **Assets** da versão mais recente:
 | Arch Linux e derivados     | `ccgLauncher-…-x64.pacman`      |
 | Outras distribuições Linux | `ccgLauncher-…-x86_64.AppImage` |
 
-Os arquivos "Source code" não são necessários.
+Os outros arquivos (`latest….yml`, `.blockmap` e "Source code") não precisam ser baixados.
 
 ## Windows
 
@@ -39,8 +39,11 @@ chmod +x ccgLauncher-*-x86_64.AppImage
 
 ## Atualizar
 
-Feche o app (ícone da vaquinha > **Sair**) e instale a versão nova por cima. Biblioteca, sessões e
-logins são mantidos.
+Da versão 0.6.0 em diante, no Windows e no AppImage o app baixa as versões novas sozinho e mostra um
+botão verde para reiniciar. No Arch ele avisa, e você instala o `.pacman` novo.
+
+Para sair de uma versão anterior à 0.6.0, feche o app (ícone da vaquinha > **Sair**) e instale a nova
+por cima. Biblioteca, sessões e logins são mantidos.
 
 ## Primeiros passos
 

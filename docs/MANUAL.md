@@ -1,6 +1,6 @@
 # Manual do ccgLauncher
 
-Vale para a versão **0.5.0**.
+Vale para a versão **0.6.0**.
 
 O ccgLauncher abre jogos idle e de navegador em um só app, com várias contas ao mesmo tempo.
 
@@ -22,8 +22,19 @@ O ccgLauncher abre jogos idle e de navegador em um só app, com várias contas a
 Baixe em [Releases](https://github.com/feklord/ccgLauncher/releases/latest) e siga o
 [guia de instalação](INSTALAR.md) (Windows, Arch Linux e AppImage).
 
-O app não se atualiza sozinho. Para atualizar, saia pelo ícone da bandeja (**Sair**) e instale a
-versão nova por cima. Biblioteca, sessões e logins são mantidos.
+### Atualização automática
+
+A partir da versão 0.6.0:
+
+- **Windows e AppImage:** o app procura versões novas ao abrir e a cada 4 horas, e baixa sozinho.
+  Quando está pronta, aparece um botão verde na barra da esquerda; clique nele e em **Reiniciar e
+  atualizar**. Se preferir não reiniciar agora, ela é instalada quando você sair do app.
+- **Arch (`.pacman`):** o app só avisa. Clique no botão verde, abra a página de download e instale com
+  `sudo pacman -U`.
+- Para verificar na hora: **Configurações** > **Sobre** > **Procurar atualizações**.
+
+Quem está na **0.5.0 ou anterior** precisa instalar a nova versão à mão uma última vez: saia pelo
+ícone da bandeja (**Sair**) e instale por cima. Biblioteca, sessões e logins são mantidos.
 
 ## Primeiros passos
 
@@ -122,13 +133,13 @@ Em painéis estreitos, o zoom e a memória ficam escondidos. Amplie a sessão pa
 | **Geral**        | O que reabrir ao iniciar; o que o **X** faz; **Encerrar ccgLauncher**          |
 | **Memória**      | Quanto o app economiza de RAM (veja [Usar menos memória](#usar-menos-memória)) |
 | **Estabilidade** | Tentar de novo sozinho quando uma sessão falha; **Abrir pasta de registros**   |
-| **Sobre**        | Versão do app                                                                  |
+| **Sobre**        | Versão do app e atualizações                                                   |
 
 ## Usar menos memória
 
 ![Configurações de memória](img/memoria.png)
 
-Em **Configurações** > **Memória** (disponível a partir da versão 0.6.0). A mudança vale depois de
+Em **Configurações** > **Memória**. A mudança vale depois de
 clicar em **Reiniciar agora**.
 
 | Modo                     | Memória\*       | Como fica o jogo                                  |

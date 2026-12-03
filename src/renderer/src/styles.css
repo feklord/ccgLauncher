@@ -1041,3 +1041,16 @@ input:focus-visible {
   flex: none;
   white-space: nowrap;
 }
+
+.dock-button.update {
+  color: var(--ok);
+  box-shadow: inset 0 0 0 1px var(--ok);
+}
+
+.setting.update {
+  margin: 22px 0 0;
+}
+
+.setting.update p {
+  margin: 0;
+}

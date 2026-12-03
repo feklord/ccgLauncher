@@ -14,6 +14,7 @@ import { SessionStore } from './session-store';
 import { SettingsStore } from './settings-store';
 import { DEFAULT_SETTINGS } from '../shared/settings';
 import { createTray } from './tray';
+import { createUpdates, type Updates } from './updates';
 
 let mainWindow: BrowserWindow | null = null;
 let sessions: SessionManager | null = null;
@@ -158,6 +159,9 @@ if (!app.requestSingleInstanceLock()) {
   // Identidade no Windows: agrupa na barra de tarefas e assina os avisos da bandeja.
   app.setAppUserModelId('com.crazycowgaming.ccglauncher');
 
+  // true depois que cookies e local storage das sessões foram gravados.
+  let flushed = false;
+
   // A economia de memória precisa ser decidida antes de o app ficar pronto.
   const settingsFile = join(app.getPath('userData'), 'settings.json');
   let earlySettings: SettingsStore | null = null;
@@ -182,6 +186,7 @@ if (!app.requestSingleInstanceLock()) {
 
     let manager: SessionManager;
     let settings: SettingsStore;
+    let updates: Updates;
     try {
       const library = new LibraryStore(join(dataDir, 'library.json'));
       const store = new SessionStore(join(dataDir, 'sessions.json'));
@@ -215,7 +220,20 @@ if (!app.requestSingleInstanceLock()) {
         },
       });
       manager.purgeDeleted();
-      registerIpcHandlers(library, store, manager, settings, logDir, memoryMode);
+      updates = createUpdates({
+        log,
+        onChange: (state) => {
+          if (mainWindow && !mainWindow.isDestroyed()) {
+            mainWindow.webContents.send(IpcChannels.updatesChanged, state);
+          }
+        },
+        prepareInstall: async () => {
+          quitting = true;
+          await manager.flush();
+          flushed = true;
+        },
+      });
+      registerIpcHandlers(library, store, manager, settings, logDir, memoryMode, updates);
     } catch (error) {
       dialog.showErrorBox(
         'ccgLauncher',
@@ -231,6 +249,7 @@ if (!app.requestSingleInstanceLock()) {
       log(`nao foi possivel criar o icone da bandeja: ${String(error)}`);
     }
     openMainWindow(manager, settings);
+    updates.start();
     try {
       manager.restore(settings.get().restore);
     } catch (error) {
@@ -244,7 +263,6 @@ if (!app.requestSingleInstanceLock()) {
   });
 
   // Antes de sair, garante que cookies e local storage das sessões foram gravados.
-  let flushed = false;
   app.on('before-quit', (event) => {
     quitting = true;
     if (flushed || !sessions) return;

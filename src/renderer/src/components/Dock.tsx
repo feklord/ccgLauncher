@@ -13,10 +13,13 @@ interface Props {
   onNavigate: (view: ViewId) => void;
   onPlay: (game: Game) => void;
   onAddGame: () => void;
+  /** Versão nova pronta ou disponível. */
+  update: string | null;
+  onShowUpdate: () => void;
 }
 
 /** Barra estreita à esquerda: telas do app e atalhos dos jogos. */
-export function Dock({ view, games, sessions, onNavigate, onPlay, onAddGame }: Props) {
+export function Dock({ view, games, sessions, onNavigate, onPlay, onAddGame, ...rest }: Props) {
   const item = (id: ViewId, icon: IconName, label: string) => (
     <button
       type="button"
@@ -64,6 +67,18 @@ export function Dock({ view, games, sessions, onNavigate, onPlay, onAddGame }: P
           <Icon name="plus" />
         </button>
       </div>
+      {rest.update && (
+        <button
+          type="button"
+          className="dock-button update"
+          aria-label={`Atualização ${rest.update} disponível`}
+          title={`Atualização ${rest.update} disponível`}
+          onClick={rest.onShowUpdate}
+        >
+          <Icon name="download" />
+          <span className="running" />
+        </button>
+      )}
       {item('settings', 'gear', 'Configurações')}
     </aside>
   );

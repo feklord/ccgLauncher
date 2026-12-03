@@ -119,3 +119,12 @@ Login em jogos reais é verificado manualmente.
 ## Jogo de referência para testes manuais
 
 - PokeIdle — https://pokeidle.io/app
+
+## Atualização
+
+- `electron-updater` (única dependência de execução além do Electron e do React) cuida de baixar,
+  conferir o SHA-512 e instalar; refazer isso à mão seria mais arriscado.
+- Origem fixa: as Releases do repositório (`app-update.yml` gerado pelo electron-builder). A interface
+  só pode consultar, pedir a instalação e abrir a página de download.
+- Windows e AppImage: automático. `pacman`: só aviso, consultando a API pública do GitHub.
+- Sem assinatura digital, a confiança vem do HTTPS e do controle da conta do GitHub.

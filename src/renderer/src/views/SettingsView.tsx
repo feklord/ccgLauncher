@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import type { AppInfo } from '../../../shared/ipc';
+import type { UpdateState } from '../../../shared/update';
 import { Preferences } from '../components/Preferences';
+import { UpdatePanel } from '../components/UpdatePanel';
 
 const SECTIONS = [
   { id: 'general', label: 'Geral' },
@@ -9,11 +11,15 @@ const SECTIONS = [
   { id: 'about', label: 'Sobre' },
 ] as const;
 
-type SectionId = (typeof SECTIONS)[number]['id'];
+export type SectionId = (typeof SECTIONS)[number]['id'];
 
-export function SettingsView() {
-  const [section, setSection] = useState<SectionId>('general');
+interface Props {
+  section: SectionId;
+  onSection: (section: SectionId) => void;
+  updates: UpdateState | null;
+}
 
+export function SettingsView({ section, onSection, updates }: Props) {
   return (
     <section>
       <h1>Configurações</h1>
@@ -25,14 +31,21 @@ export function SettingsView() {
               type="button"
               className={item.id === section ? 'settings-item active' : 'settings-item'}
               aria-pressed={item.id === section}
-              onClick={() => setSection(item.id)}
+              onClick={() => onSection(item.id)}
             >
               {item.label}
             </button>
           ))}
         </div>
         <div className="settings-body">
-          {section === 'about' ? <About /> : <Preferences section={section} />}
+          {section === 'about' ? (
+            <>
+              <About />
+              <UpdatePanel state={updates} />
+            </>
+          ) : (
+            <Preferences section={section} />
+          )}
         </div>
       </div>
     </section>

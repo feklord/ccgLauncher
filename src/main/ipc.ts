@@ -16,6 +16,7 @@ import { isAppUrl } from './security';
 import type { SessionManager } from './session-manager';
 import type { SessionStore } from './session-store';
 import type { SettingsStore } from './settings-store';
+import type { Updates } from './updates';
 
 /**
  * Todo handler passa por aqui: só a UI do app pode chamar o main.
@@ -41,6 +42,7 @@ export function registerIpcHandlers(
   settings: SettingsStore,
   logDir: string,
   activeMemoryMode: MemoryMode,
+  updates: Updates,
 ): void {
   handle(IpcChannels.getAppInfo, (): AppInfo => ({
     name: app.getName(),
@@ -110,6 +112,10 @@ export function registerIpcHandlers(
   handle(IpcChannels.sessionsZoom, (_event, id, step) => sessions.zoom(id, step));
   handle(IpcChannels.sessionsClearData, (_event, id, what) => sessions.clearData(id, what));
   handle(IpcChannels.settingsSetAutoRecover, (_event, value) => settings.setAutoRecover(value));
+  handle(IpcChannels.updatesGet, () => updates.get());
+  handle(IpcChannels.updatesCheck, () => updates.check());
+  handle(IpcChannels.updatesInstall, () => updates.install());
+  handle(IpcChannels.updatesOpenDownloads, () => updates.openDownloads());
   // Caminho fixo: a interface não escolhe o que será aberto.
   handle(IpcChannels.openLogs, async () => {
     mkdirSync(logDir, { recursive: true });

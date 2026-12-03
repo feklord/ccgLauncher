@@ -27,6 +27,17 @@ const api: CcgApi = {
     setAutoRecover: (value) => ipcRenderer.invoke(IpcChannels.settingsSetAutoRecover, value),
     setCloseAction: (action) => ipcRenderer.invoke(IpcChannels.settingsSetCloseAction, action),
   },
+  updates: {
+    get: () => ipcRenderer.invoke(IpcChannels.updatesGet),
+    check: () => ipcRenderer.invoke(IpcChannels.updatesCheck),
+    install: () => ipcRenderer.invoke(IpcChannels.updatesInstall),
+    openDownloads: () => ipcRenderer.invoke(IpcChannels.updatesOpenDownloads),
+    onChanged: (listener) => {
+      const handler = (_event: unknown, state: Parameters<typeof listener>[0]) => listener(state);
+      ipcRenderer.on(IpcChannels.updatesChanged, handler);
+      return () => void ipcRenderer.removeListener(IpcChannels.updatesChanged, handler);
+    },
+  },
   sessions: {
     list: () => ipcRenderer.invoke(IpcChannels.sessionsList),
     create: (gameId, name) => ipcRenderer.invoke(IpcChannels.sessionsCreate, gameId, name),
