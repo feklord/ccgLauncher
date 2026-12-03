@@ -1,4 +1,5 @@
-// Gera resources/icons/<paleta>.png e .ico a partir de resources/icon.svg.
+// Gera resources/icons/<paleta>.png, .ico e .dock.png, e o resources/icon-mac.png, a partir de
+// resources/icon.svg.
 // Uso: node tools/make-icons.mjs (só precisa rodar quando o desenho ou as paletas mudarem).
 import { _electron } from '@playwright/test';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -39,8 +40,31 @@ function toIco(images) {
   return Buffer.concat([header, ...images.map((image) => image.data)]);
 }
 
+/** No macOS o desenho ocupa cerca de 80% do quadro, como os outros ícones do Dock. */
+async function macIcon(source, size) {
+  const url = await page.evaluate(
+    async ({ source, size }) => {
+      const image = new Image();
+      image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(source)}`;
+      await image.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = size;
+      const drawn = Math.round(size * 0.805);
+      const margin = (size - drawn) / 2;
+      // O desenho vetorial é ampliado sem perder nitidez.
+      image.width = image.height = drawn;
+      canvas.getContext('2d').drawImage(image, margin, margin, drawn, drawn);
+      return canvas.toDataURL('image/png');
+    },
+    { source, size },
+  );
+  return Buffer.from(url.slice(url.indexOf(',') + 1), 'base64');
+}
+
+let page;
+
 try {
-  const page = await app.firstWindow();
+  page = await app.firstWindow();
   for (const theme of THEMES) {
     const painted = TINTED.reduce(
       (text, color) => text.replaceAll(color, recolor(color, theme)),
@@ -65,6 +89,9 @@ try {
       data: Buffer.from(url.slice(url.indexOf(',') + 1), 'base64'),
     }));
     writeFileSync(`resources/icons/${theme}.png`, images.at(-1).data);
+    writeFileSync(`resources/icons/${theme}.dock.png`, await macIcon(painted, 256));
+    // O instalador do macOS exige pelo menos 512 px.
+    if (theme === 'roxo') writeFileSync('resources/icon-mac.png', await macIcon(painted, 1024));
     writeFileSync(`resources/icons/${theme}.ico`, toIco(images));
     console.log(theme);
   }

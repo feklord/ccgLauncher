@@ -73,7 +73,7 @@ function updateShortcuts(theme: ThemeName): void {
 
 /** No macOS o ícone é do app, no Dock; nos outros sistemas é da janela. */
 function updateIcon(theme: ThemeName, win: BrowserWindow | null): void {
-  if (process.platform === 'darwin') app.dock?.setIcon(themeImage(theme));
+  if (process.platform === 'darwin') app.dock?.setIcon(themeIconPath(theme, 'dock.png'));
   else if (win && !win.isDestroyed()) win.setIcon(themeImage(theme));
 }
 
