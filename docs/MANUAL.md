@@ -1,6 +1,6 @@
 # Manual do ccgLauncher
 
-Vale para a versão **0.6.0**.
+Vale para a versão **0.7.0**.
 
 O ccgLauncher abre jogos idle e de navegador em um só app, com várias contas ao mesmo tempo.
 
