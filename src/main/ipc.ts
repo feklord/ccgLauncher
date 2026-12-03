@@ -8,8 +8,10 @@ import {
   type SessionsSnapshot,
 } from '../shared/ipc';
 import { parseBounds } from '../shared/session';
+import type { MemoryMode } from '../shared/settings';
 import { pickIcon } from './icon';
 import type { LibraryStore, SaveResult } from './library-store';
+import { restartApp } from './memory-mode';
 import { isAppUrl } from './security';
 import type { SessionManager } from './session-manager';
 import type { SessionStore } from './session-store';
@@ -38,6 +40,7 @@ export function registerIpcHandlers(
   sessions: SessionManager,
   settings: SettingsStore,
   logDir: string,
+  activeMemoryMode: MemoryMode,
 ): void {
   handle(IpcChannels.getAppInfo, (): AppInfo => ({
     name: app.getName(),
@@ -91,7 +94,13 @@ export function registerIpcHandlers(
   );
   handle(IpcChannels.sessionsSetActive, (_event, id) => sessions.setActive(id));
 
-  handle(IpcChannels.settingsGet, () => ({ settings: settings.get(), warning: settings.warning }));
+  handle(IpcChannels.settingsGet, () => ({
+    settings: settings.get(),
+    warning: settings.warning,
+    activeMemoryMode,
+  }));
+  handle(IpcChannels.settingsSetMemoryMode, (_event, mode) => settings.setMemoryMode(mode));
+  handle(IpcChannels.restart, () => void setImmediate(restartApp));
   handle(IpcChannels.settingsSetRestore, (_event, mode) => settings.setRestore(mode));
   handle(IpcChannels.settingsSetCloseAction, (_event, action) => settings.setCloseAction(action));
   // Adiado para a resposta chegar à interface antes de a janela fechar.

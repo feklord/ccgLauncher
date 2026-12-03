@@ -6,6 +6,7 @@ import { IpcChannels, type CcgApi } from '../shared/ipc';
 const api: CcgApi = {
   getAppInfo: () => ipcRenderer.invoke(IpcChannels.getAppInfo),
   quit: () => ipcRenderer.invoke(IpcChannels.quit),
+  restart: () => ipcRenderer.invoke(IpcChannels.restart),
   openLogs: () => ipcRenderer.invoke(IpcChannels.openLogs),
   library: {
     list: () => ipcRenderer.invoke(IpcChannels.libraryList),
@@ -21,6 +22,7 @@ const api: CcgApi = {
   },
   settings: {
     get: () => ipcRenderer.invoke(IpcChannels.settingsGet),
+    setMemoryMode: (mode) => ipcRenderer.invoke(IpcChannels.settingsSetMemoryMode, mode),
     setRestore: (mode) => ipcRenderer.invoke(IpcChannels.settingsSetRestore, mode),
     setAutoRecover: (value) => ipcRenderer.invoke(IpcChannels.settingsSetAutoRecover, value),
     setCloseAction: (action) => ipcRenderer.invoke(IpcChannels.settingsSetCloseAction, action),

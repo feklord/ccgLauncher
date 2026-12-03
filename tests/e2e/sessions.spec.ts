@@ -588,6 +588,38 @@ test('as abas ficam no topo sem passar por baixo dos botões da janela', async (
   expect(layout.lastRight).toBeLessThanOrEqual(layout.free);
 });
 
+test('o modo de memória é salvo, pede reinício e vale na próxima abertura', async () => {
+  const jsFlags = () => app.evaluate(({ app }) => app.commandLine.getSwitchValue('js-flags'));
+  const compositing = () =>
+    app.evaluate(({ app }) => app.getGPUFeatureStatus().gpu_compositing as string);
+  expect(await jsFlags()).toBe('--optimize-for-size');
+
+  await win.getByRole('button', { name: 'Configurações' }).click();
+  await win.getByRole('button', { name: 'Memória', exact: true }).click();
+  await win.getByLabel('Economia máxima').click();
+  await expect(win.getByLabel('Economia máxima')).toBeChecked();
+  await app.evaluate(({ app }) => {
+    const g = globalThis as unknown as { relaunched: number };
+    g.relaunched = 0;
+    app.relaunch = () => void g.relaunched++;
+    app.quit = () => {};
+  });
+  await win.getByRole('button', { name: 'Reiniciar agora' }).click();
+  await expect
+    .poll(() => app.evaluate(() => (globalThis as unknown as { relaunched: number }).relaunched))
+    .toBe(1);
+
+  await app.evaluate(({ app }) => app.exit(0));
+  await launch();
+  await expect.poll(compositing).toContain('disabled');
+  await win.getByRole('button', { name: 'Configurações' }).click();
+  await win.getByRole('button', { name: 'Memória', exact: true }).click();
+  await win.getByLabel('Desempenho').click();
+  await expect(win.getByRole('button', { name: 'Reiniciar agora' })).toBeVisible();
+  await restart();
+  expect(await jsFlags()).toBe('');
+});
+
 test('o X pergunta só na primeira vez', async () => {
   await closeWindow();
   await expect.poll(windowVisible).toBe(false);

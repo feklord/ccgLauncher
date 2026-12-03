@@ -4,6 +4,7 @@ import { Preferences } from '../components/Preferences';
 
 const SECTIONS = [
   { id: 'general', label: 'Geral' },
+  { id: 'memory', label: 'Memória' },
   { id: 'stability', label: 'Estabilidade' },
   { id: 'about', label: 'Sobre' },
 ] as const;

@@ -4,7 +4,7 @@
  */
 import type { FieldErrors, Game, GameInput } from './library';
 import type { ClearTarget, MemoryUsage, SessionState, ViewBounds, ZoomStep } from './session';
-import type { CloseAction, RestoreMode, Settings } from './settings';
+import type { CloseAction, MemoryMode, RestoreMode, Settings } from './settings';
 
 export const IpcChannels = {
   getAppInfo: 'app:get-info',
@@ -28,6 +28,8 @@ export const IpcChannels = {
   settingsSetRestore: 'settings:set-restore',
   settingsSetCloseAction: 'settings:set-close-action',
   quit: 'app:quit',
+  restart: 'app:restart',
+  settingsSetMemoryMode: 'settings:set-memory-mode',
   openLogs: 'app:open-logs',
   sessionsMemory: 'sessions:memory',
   sessionsZoom: 'sessions:zoom',
@@ -73,6 +75,8 @@ export interface CcgApi {
   getAppInfo(): Promise<AppInfo>;
   /** Encerra o app de verdade, mesmo com a opção de ir para a bandeja. */
   quit(): Promise<void>;
+  /** Fecha e abre o app de novo. */
+  restart(): Promise<void>;
   /** Abre a pasta dos registros de erro no explorador de arquivos. */
   openLogs(): Promise<void>;
   library: {
@@ -86,7 +90,13 @@ export interface CcgApi {
     onChanged(listener: (games: Game[]) => void): () => void;
   };
   settings: {
-    get(): Promise<{ settings: Settings; warning: string | null }>;
+    get(): Promise<{
+      settings: Settings;
+      warning: string | null;
+      /** O modo em uso agora; difere do salvo até o app ser reiniciado. */
+      activeMemoryMode: MemoryMode;
+    }>;
+    setMemoryMode(mode: MemoryMode): Promise<Settings>;
     setRestore(mode: RestoreMode): Promise<Settings>;
     setCloseAction(action: CloseAction): Promise<Settings>;
     setAutoRecover(value: boolean): Promise<Settings>;

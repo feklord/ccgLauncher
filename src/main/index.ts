@@ -6,11 +6,13 @@ import { faviconFrom } from './favicon';
 import { registerIpcHandlers } from './ipc';
 import { LibraryStore } from './library-store';
 import { createLogger } from './logger';
+import { applyMemoryMode } from './memory-mode';
 import { showNotice } from './notifications';
 import { isAppUrl, isSafeExternalUrl } from './security';
 import { SessionManager } from './session-manager';
 import { SessionStore } from './session-store';
 import { SettingsStore } from './settings-store';
+import { DEFAULT_SETTINGS } from '../shared/settings';
 import { createTray } from './tray';
 
 let mainWindow: BrowserWindow | null = null;
@@ -156,6 +158,17 @@ if (!app.requestSingleInstanceLock()) {
   // Identidade no Windows: agrupa na barra de tarefas e assina os avisos da bandeja.
   app.setAppUserModelId('com.crazycowgaming.ccglauncher');
 
+  // A economia de memória precisa ser decidida antes de o app ficar pronto.
+  const settingsFile = join(app.getPath('userData'), 'settings.json');
+  let earlySettings: SettingsStore | null = null;
+  try {
+    earlySettings = new SettingsStore(settingsFile);
+  } catch {
+    // O erro é mostrado ao usuário mais abaixo, quando já dá para abrir um aviso.
+  }
+  const memoryMode = (earlySettings?.get() ?? DEFAULT_SETTINGS).memoryMode;
+  applyMemoryMode(memoryMode);
+
   void app.whenReady().then(() => {
     const dataDir = app.getPath('userData');
     const logDir = join(dataDir, 'logs');
@@ -172,7 +185,7 @@ if (!app.requestSingleInstanceLock()) {
     try {
       const library = new LibraryStore(join(dataDir, 'library.json'));
       const store = new SessionStore(join(dataDir, 'sessions.json'));
-      const preferences = new SettingsStore(join(dataDir, 'settings.json'));
+      const preferences = earlySettings ?? new SettingsStore(settingsFile);
       settings = preferences;
       manager = new SessionManager(store, library, {
         onChange: (list) => {
@@ -202,7 +215,7 @@ if (!app.requestSingleInstanceLock()) {
         },
       });
       manager.purgeDeleted();
-      registerIpcHandlers(library, store, manager, settings, logDir);
+      registerIpcHandlers(library, store, manager, settings, logDir, memoryMode);
     } catch (error) {
       dialog.showErrorBox(
         'ccgLauncher',

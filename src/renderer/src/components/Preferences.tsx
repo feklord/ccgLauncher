@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import {
   CLOSE_ACTIONS,
+  MEMORY_MODES,
   RESTORE_MODES,
   type CloseAction,
+  type MemoryMode,
   type RestoreMode,
   type Settings,
 } from '../../../shared/settings';
@@ -39,8 +41,24 @@ const RECOVER: Record<(typeof RECOVER_VALUES)[number], { label: string; hint: st
   off: { label: 'Só quando eu pedir', hint: 'A sessão fica com o aviso até você clicar.' },
 };
 
-export function Preferences({ section }: { section: 'general' | 'stability' }) {
+const MEMORY: Record<MemoryMode, { label: string; hint: string }> = {
+  performance: {
+    label: 'Desempenho',
+    hint: 'Usa mais memória. Escolha se algum jogo ficar lento ou engasgar.',
+  },
+  balanced: {
+    label: 'Equilibrado (recomendado)',
+    hint: 'Gasta bem menos memória com a imagem fluida. Tarefas pesadas do jogo podem demorar mais.',
+  },
+  saver: {
+    label: 'Economia máxima',
+    hint: 'Usa o mínimo de memória, mas as animações ficam visivelmente menos fluidas.',
+  },
+};
+
+export function Preferences({ section }: { section: 'general' | 'memory' | 'stability' }) {
   const [settings, setSettings] = useState<Settings | null>(null);
+  const [activeMemory, setActiveMemory] = useState<MemoryMode | null>(null);
   const [warning, setWarning] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
 
@@ -51,6 +69,7 @@ export function Preferences({ section }: { section: 'general' | 'stability' }) {
       .then((result) => {
         if (!alive) return;
         setSettings(result.settings);
+        setActiveMemory(result.activeMemoryMode);
         setWarning(result.warning);
       })
       .catch((error: unknown) => alive && setFailure(errorMessage(error)));
@@ -99,6 +118,35 @@ export function Preferences({ section }: { section: 'general' | 'stability' }) {
             <button type="button" className="button danger" onClick={() => void window.ccg.quit()}>
               Encerrar ccgLauncher
             </button>
+          </p>
+        </>
+      ) : section === 'memory' ? (
+        <>
+          <ChoiceSetting
+            title="Uso de memória"
+            name="memory"
+            values={MEMORY_MODES}
+            options={MEMORY}
+            selected={settings?.memoryMode ?? null}
+            onChoose={(mode) => void save(() => window.ccg.settings.setMemoryMode(mode))}
+          />
+          {settings && activeMemory && settings.memoryMode !== activeMemory && (
+            <div className="setting" role="status">
+              <p className="warning">
+                A mudança vale depois de reiniciar. Os logins continuam salvos.
+              </p>
+              <button
+                type="button"
+                className="button primary"
+                onClick={() => void window.ccg.restart()}
+              >
+                Reiniciar agora
+              </button>
+            </div>
+          )}
+          <p className="muted">
+            Cada sessão aberta é um jogo inteiro rodando. Fechar as que você não usa é o que mais
+            libera memória.
           </p>
         </>
       ) : (

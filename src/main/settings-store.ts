@@ -1,4 +1,10 @@
-import { DEFAULT_SETTINGS, isCloseAction, isRestoreMode, type Settings } from '../shared/settings';
+import {
+  DEFAULT_SETTINGS,
+  isCloseAction,
+  isMemoryMode,
+  isRestoreMode,
+  type Settings,
+} from '../shared/settings';
 import { readJsonSafe, writeJsonAtomic } from './json-file';
 
 const FILE_VERSION = 1;
@@ -33,6 +39,10 @@ export class SettingsStore {
     return typeof value === 'boolean' ? this.save({ autoRecover: value }) : this.get();
   }
 
+  setMemoryMode(mode: unknown): Settings {
+    return isMemoryMode(mode) ? this.save({ memoryMode: mode }) : this.get();
+  }
+
   private save(change: Partial<Settings>): Settings {
     const next = { ...this.settings, ...change };
     writeJsonAtomic(this.path, { version: FILE_VERSION, ...next });
@@ -51,6 +61,7 @@ function parseSettings(raw: unknown): Settings {
     // Campos novos: arquivos gravados antes deles continuam válidos.
     closeAction: isCloseAction(data.closeAction) ? data.closeAction : DEFAULT_SETTINGS.closeAction,
     closeChosen: data.closeChosen === true,
+    memoryMode: isMemoryMode(data.memoryMode) ? data.memoryMode : DEFAULT_SETTINGS.memoryMode,
     autoRecover:
       typeof data.autoRecover === 'boolean' ? data.autoRecover : DEFAULT_SETTINGS.autoRecover,
   };

@@ -51,6 +51,7 @@ test('o renderer não tem acesso ao Node', async () => {
   expect(exposed.apiKeys).toEqual([
     'getAppInfo',
     'quit',
+    'restart',
     'openLogs',
     'library',
     'settings',

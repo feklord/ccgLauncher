@@ -13,6 +13,7 @@ O ccgLauncher abre jogos idle e de navegador em um só app, com várias contas a
 - [Botões do topo](#botões-do-topo)
 - [Fechar, bandeja e notificações](#fechar-bandeja-e-notificações)
 - [Configurações](#configurações)
+- [Usar menos memória](#usar-menos-memória)
 - [Problemas comuns](#problemas-comuns)
 - [Seus dados](#seus-dados)
 
@@ -116,11 +117,30 @@ Em painéis estreitos, o zoom e a memória ficam escondidos. Amplie a sessão pa
 
 ![Configurações](img/configuracoes.png)
 
-| Seção            | Opções                                                                       |
-| ---------------- | ---------------------------------------------------------------------------- |
-| **Geral**        | O que reabrir ao iniciar; o que o **X** faz; **Encerrar ccgLauncher**        |
-| **Estabilidade** | Tentar de novo sozinho quando uma sessão falha; **Abrir pasta de registros** |
-| **Sobre**        | Versão do app                                                                |
+| Seção            | Opções                                                                         |
+| ---------------- | ------------------------------------------------------------------------------ |
+| **Geral**        | O que reabrir ao iniciar; o que o **X** faz; **Encerrar ccgLauncher**          |
+| **Memória**      | Quanto o app economiza de RAM (veja [Usar menos memória](#usar-menos-memória)) |
+| **Estabilidade** | Tentar de novo sozinho quando uma sessão falha; **Abrir pasta de registros**   |
+| **Sobre**        | Versão do app                                                                  |
+
+## Usar menos memória
+
+![Configurações de memória](img/memoria.png)
+
+Em **Configurações** > **Memória** (disponível a partir da versão 0.6.0). A mudança vale depois de
+clicar em **Reiniciar agora**.
+
+| Modo                     | Memória\*       | Como fica o jogo                                  |
+| ------------------------ | --------------- | ------------------------------------------------- |
+| **Desempenho**           | cerca de 2,3 GB | Tudo no máximo                                    |
+| **Equilibrado** (padrão) | 1,5 a 1,6 GB    | Imagem fluida; tarefas pesadas podem demorar mais |
+| **Economia máxima**      | cerca de 1,3 GB | Animações menos fluidas (cerca de 20 quadros/s)   |
+
+\* Medido com quatro sessões na tela de login do PokeIdle. Dentro do jogo, e em outros computadores,
+os números mudam.
+
+Para economizar mais, **feche** as sessões que não está usando: cada uma é um jogo inteiro rodando.
 
 ## Problemas comuns
 

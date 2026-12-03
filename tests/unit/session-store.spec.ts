@@ -77,7 +77,10 @@ test('configurações antigas ganham o padrão da bandeja e valores estranhos s�
     closeAction: 'tray',
     closeChosen: false,
     autoRecover: true,
+    memoryMode: 'balanced',
   });
+  expect(store.setMemoryMode('turbo').memoryMode).toBe('balanced');
+  store.setMemoryMode('saver');
   expect(store.setCloseAction('explodir').closeAction).toBe('tray');
   store.setCloseAction('quit');
   store.setAutoRecover('nao');
@@ -87,6 +90,7 @@ test('configurações antigas ganham o padrão da bandeja e valores estranhos s�
     closeAction: 'quit',
     closeChosen: true,
     autoRecover: false,
+    memoryMode: 'saver',
   });
 });
 
