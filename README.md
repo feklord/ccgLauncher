@@ -110,6 +110,28 @@ O instalador não tem assinatura digital: o Windows mostra "O Windows protegeu o
 
 O app instalado e o `npm run dev` usam a mesma pasta de dados: feche um antes de abrir o outro.
 
+## Pacotes para Linux
+
+Precisam ser gerados em Linux (`npm run dist:linux`). No GitHub, o fluxo **Pacotes Linux** (aba
+**Actions** > **Run workflow**) gera um `.AppImage` e um pacote `.pacman` e os deixa para baixar em
+**Artifacts**.
+
+No Arch Linux:
+
+```bash
+sudo pacman -U ccgLauncher-<versão>-x64.pacman
+```
+
+Ou, sem instalar (o AppImage precisa do pacote `fuse2`):
+
+```bash
+chmod +x ccgLauncher-<versão>-x86_64.AppImage
+./ccgLauncher-<versão>-x86_64.AppImage
+```
+
+Limitações no Linux: em ambientes sem área de bandeja (como o GNOME puro), abrir o app de novo traz a
+janela de volta; ícones de site em formato `.ico` não são convertidos.
+
 ## Scripts
 
 | Comando             | O que faz                                                |

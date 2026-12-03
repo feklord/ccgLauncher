@@ -24,4 +24,23 @@ nsis:
   artifactName: ccgLauncher-Setup-${version}.${ext}
   # Desinstalar não apaga bibliotecas e logins.
   deleteAppDataOnUninstall: false
+linux:
+  target:
+    - AppImage
+    - pacman
+  icon: resources/icon.png
+  category: Game
+  maintainer: Crazy Cow Gaming
+  artifactName: ccgLauncher-${version}-${arch}.${ext}
+pacman:
+  # A lista padrão cita pacotes que já saíram dos repositórios do Arch.
+  depends:
+    - gtk3
+    - nss
+    - alsa-lib
+    - mesa
+    - libxss
+    - libxtst
+    - libnotify
+    - xdg-utils
 publish: null

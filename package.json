@@ -5,11 +5,13 @@
   "description": "Launcher desktop para jogos idle e browser games com sessões isoladas.",
   "author": "Crazy Cow Gaming",
   "private": true,
+  "homepage": "https://github.com/feklord/ccgLauncher",
   "main": "./out/main/index.js",
   "scripts": {
     "dev": "electron-vite dev --watch",
     "build": "npm run typecheck && electron-vite build",
     "dist": "npm run build && electron-builder --win --publish never",
+    "dist:linux": "npm run build && electron-builder --linux --publish never",
     "start": "electron-vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
     "lint": "eslint .",
