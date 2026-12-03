@@ -9,7 +9,7 @@ Para quem vai usar o app: **[baixar](https://github.com/feklord/ccgLauncher/rele
 
 ## Requisitos
 
-- Windows 10+ (macOS/Linux devem funcionar, mas não são testados no MVP)
+- Windows 10+, Arch Linux e outras distribuições (AppImage); macOS é experimental
 - Node.js 22 ou superior (testado com 24) e npm
 
 ## Executar localmente
@@ -123,13 +123,15 @@ Toda mudança que o usuário percebe atualiza o [manual](docs/MANUAL.md) (texto,
 1. Atualize a versão (`npm version <x.y.z> --no-git-tag-version` e o teste que a confere) e faça o commit.
 2. Envie a tag: `git tag v<x.y.z>` e `git push origin v<x.y.z>`.
 
-Os apps instalados (Windows e AppImage) baixam a nova Release sozinhos, então só envie a tag quando a
+Os apps instalados baixam a nova Release sozinhos, então só envie a tag quando a
 versão estiver pronta para todos. Como não há assinatura digital, quem controlar a conta do GitHub
 controla o que os usuários instalam: mantenha a verificação em duas etapas ligada.
 
-O fluxo **Gerar instaladores** testa, monta o `.exe`, o `.pacman` e o `.AppImage` e publica tudo em
-**Releases** com o [guia de instalação](docs/INSTALAR.md). Os pacotes Linux precisam ser montados em
-Linux (`npm run dist:linux`).
+O fluxo **Gerar instaladores** testa, monta o `.exe`, o `.pacman`, o `.AppImage` e o `.dmg`/`.zip` do
+macOS, confere a atualização num Arch e num Mac e publica tudo em **Releases** com o
+[guia de instalação](docs/INSTALAR.md). Os pacotes Linux precisam ser montados em Linux
+(`npm run dist:linux`) e os do Mac num Mac (`npm run dist:mac`). Um ramo `ci-*` roda tudo isso sem
+publicar.
 
 ## Pacotes para Linux
 

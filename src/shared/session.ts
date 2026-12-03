@@ -28,7 +28,8 @@ export interface MemoryUsage {
   sessions: Record<string, number>;
   totalMb: number;
   /** Memória livre no computador inteiro. */
-  freeMb: number;
+  /** null quando o sistema não informa um número confiável. */
+  freeMb: number | null;
 }
 
 /** Retângulo da área de jogo, em pixels CSS da janela principal. */

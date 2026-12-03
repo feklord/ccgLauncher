@@ -126,6 +126,8 @@ function createMainWindow(theme: ThemeName): BrowserWindow {
     // Sem a barra de título do sistema: as abas ocupam o topo, como num navegador. Os botões de
     // minimizar, maximizar e fechar continuam nativos, desenhados sobre o canto da interface.
     titleBarStyle: 'hidden',
+    // No macOS os botões ficam à esquerda, sobre o alto do menu lateral.
+    trafficLightPosition: { x: 6, y: 16 },
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,
@@ -254,7 +256,7 @@ if (!app.requestSingleInstanceLock()) {
         },
       });
       registerIpcHandlers(library, store, manager, settings, logDir, memoryMode, updates, (theme) =>
-        applyAppTheme(theme, mainWindow, tray, log),
+        applyAppTheme(theme, mainWindow, tray, log, true),
       );
     } catch (error) {
       dialog.showErrorBox(
@@ -304,7 +306,6 @@ if (!app.requestSingleInstanceLock()) {
       });
   });
 
-  app.on('window-all-closed', () => {
-    if (process.platform !== 'darwin') app.quit();
-  });
+  // Quem escolheu ficar na bandeja só esconde a janela; fechar de verdade encerra, também no macOS.
+  app.on('window-all-closed', () => app.quit());
 }

@@ -233,7 +233,9 @@ export class SessionManager {
       if (found) sessions[id] = toMb(ownMemory(found));
     }
     const total = metrics.reduce((sum, metric) => sum + ownMemory(metric), 0);
-    return { sessions, totalMb: toMb(total), freeMb: toMb(freemem() / 1024) };
+    // O macOS usa a memória ociosa como cache: o número "livre" dele alarmaria sem motivo.
+    const freeMb = process.platform === 'darwin' ? null : toMb(freemem() / 1024);
+    return { sessions, totalMb: toMb(total), freeMb };
   }
 
   /** A lista mudou por fora (backup restaurado): avisa a interface. */

@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { appIdFor, type ThemeName } from '../shared/theme';
 import { updateLinuxEntry, updateWindowsShortcuts } from './shortcut-icons';
 import { themeIconPath, themeImage } from './theme-icons';
+import { trayImage } from './tray';
 import { paintWindow } from './window-theme';
 
 /** O ícone da cor, no Windows. O roxo é o que já vem no executável. */
@@ -10,14 +11,36 @@ const windowsIcon = (theme: ThemeName) =>
   theme === 'roxo' ? process.execPath : themeIconPath(theme, 'ico');
 
 /** O botão na barra de tarefas segue a identidade da janela, não só o ícone dela. */
-function updateTaskbar(theme: ThemeName, win: BrowserWindow): void {
+function updateTaskbar(theme: ThemeName, win: BrowserWindow, live: boolean): void {
   if (process.platform !== 'win32') return;
+  clearTimeout(pendingButton);
   app.setAppUserModelId(appIdFor(theme));
   win.setAppDetails({
     appId: appIdFor(theme),
     appIconPath: app.isPackaged ? windowsIcon(theme) : themeIconPath(theme, 'ico'),
     appIconIndex: 0,
   });
+  if (live) recreateButton(win, theme);
+}
+
+/** Tempo para o Windows perceber que os atalhos mudaram. */
+const BUTTON_DELAY_MS = 1500;
+let pendingButton: NodeJS.Timeout | undefined;
+
+/**
+ * Com o app aberto, o Windows pode manter o desenho antigo no botão. Tirar e recolocar o botão faz
+ * o que reabrir o app faria.
+ */
+function recreateButton(win: BrowserWindow, theme: ThemeName): void {
+  win.setSkipTaskbar(true);
+  pendingButton = setTimeout(() => {
+    if (win.isDestroyed()) return;
+    win.setIcon(themeImage(theme));
+    // Na bandeja não há botão a recolocar agora: volta quando a janela aparecer.
+    // Minimizada conta como não visível, mas só se alcança pelo botão: ele volta já.
+    if (win.isVisible() || win.isMinimized()) win.setSkipTaskbar(false);
+    else win.once('show', () => win.setSkipTaskbar(false));
+  }, BUTTON_DELAY_MS);
 }
 
 function updateShortcuts(theme: ThemeName): void {
@@ -48,25 +71,28 @@ function updateShortcuts(theme: ThemeName): void {
   }
 }
 
+/** No macOS o ícone é do app, no Dock; nos outros sistemas é da janela. */
+function updateIcon(theme: ThemeName, win: BrowserWindow | null): void {
+  if (process.platform === 'darwin') app.dock?.setIcon(themeImage(theme));
+  else if (win && !win.isDestroyed()) win.setIcon(themeImage(theme));
+}
+
 /** Leva a cor escolhida para fora da interface: janela, bandeja e atalhos. */
 export function applyAppTheme(
   theme: ThemeName,
   win: BrowserWindow | null,
   tray: Tray | null,
   log: (message: string) => void,
+  /** true quando o usuário trocou a cor agora, com a janela já na tela. */
+  live = false,
 ): void {
   const steps: [string, () => void][] = [
-    [
-      'janela',
-      () => win && !win.isDestroyed() && (paintWindow(win, theme), win.setIcon(themeImage(theme))),
-    ],
-    [
-      'bandeja',
-      () => tray?.setImage(themeImage(theme).resize({ width: 32, height: 32, quality: 'best' })),
-    ],
+    ['janela', () => win && !win.isDestroyed() && paintWindow(win, theme)],
+    ['ícone', () => updateIcon(theme, win)],
+    ['bandeja', () => tray?.setImage(trayImage(themeImage(theme)))],
     // Atalhos antes: a barra de tarefas consulta o atalho de mesma identidade.
     ['atalhos', () => updateShortcuts(theme)],
-    ['barra de tarefas', () => win && !win.isDestroyed() && updateTaskbar(theme, win)],
+    ['barra de tarefas', () => win && !win.isDestroyed() && updateTaskbar(theme, win, live)],
   ];
   // Cada parte é um enfeite: se uma falhar, as outras seguem.
   for (const [part, run] of steps) {

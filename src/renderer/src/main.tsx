@@ -14,6 +14,9 @@ const render = () =>
     </StrictMode>,
   );
 
+// Ajustes de layout para os botões de janela do macOS.
+if (navigator.userAgent.includes('Macintosh')) document.documentElement.classList.add('mac');
+
 // A cor escolhida entra antes do primeiro desenho; se falhar, fica o roxo padrão.
 void window.ccg.settings
   .get()

@@ -58,6 +58,7 @@ export function SessionsView(props: Props) {
   const { sessions } = data;
   const openCount = sessions.filter((s) => s.status !== 'closed').length;
   const memory = useMemory(openCount);
+  const low = typeof memory?.freeMb === 'number' && memory.freeMb < LOW_MEMORY_MB;
   const visible = sessions.filter((s) => !props.minimized.has(s.id));
   const active = activeOf(sessions, activeId, props.minimized);
   const gameOf = (session: SessionState): Game | undefined =>
@@ -137,16 +138,18 @@ export function SessionsView(props: Props) {
           <span className="spacer" />
           {memory && (
             <span
-              className={memory.freeMb < LOW_MEMORY_MB ? 'chip low' : 'chip'}
+              className={low ? 'chip low' : 'chip'}
               data-testid="memory-total"
               title={
-                memory.freeMb < LOW_MEMORY_MB
+                low
                   ? `O computador está com pouca memória livre (${memory.freeMb} MB). Feche sessões que não está usando.`
-                  : `Memória usada pelo app. Livre no computador: ${memory.freeMb} MB`
+                  : memory.freeMb === null
+                    ? 'Memória usada pelo app'
+                    : `Memória usada pelo app. Livre no computador: ${memory.freeMb} MB`
               }
             >
               {memory.totalMb} MB
-              {memory.freeMb < LOW_MEMORY_MB && ' · PC com pouca memória'}
+              {low && ' · PC com pouca memória'}
             </span>
           )}
           <select

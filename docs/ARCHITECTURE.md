@@ -136,5 +136,12 @@ Login em jogos reais é verificado manualmente.
   conferir o SHA-512 e instalar; refazer isso à mão seria mais arriscado.
 - Origem fixa: as Releases do repositório (`app-update.yml` gerado pelo electron-builder). A interface
   só pode consultar, pedir a instalação e abrir a página de download.
-- Windows e AppImage: automático. `pacman`: só aviso, consultando a API pública do GitHub.
+- Windows e AppImage: automático.
+- `pacman`: a biblioteca baixa e confere; o clique chama `pkexec pacman -U`. Não usamos o instalador
+  dela porque, se falha, ele roda `pacman -Sy` (atualização parcial, sem suporte no Arch).
+- macOS: sem conta Apple Developer o atualizador do sistema não funciona. A biblioteca só consulta a
+  versão; o app baixa o `.zip`, confere o SHA-512, troca o `.app` e reabre (`mac-install.ts`). O
+  pacote leva assinatura local (`identity: '-'`). Assinar com a Apple permitiria voltar ao
+  atualizador padrão e acabar com o aviso na primeira abertura.
+- Nos dois últimos a instalação só acontece com o clique, nunca ao sair.
 - Sem assinatura digital, a confiança vem do HTTPS e do controle da conta do GitHub.

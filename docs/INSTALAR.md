@@ -5,10 +5,12 @@ Baixe **um** arquivo da lista **Assets** da versão mais recente:
 | Seu sistema                | Arquivo                         |
 | -------------------------- | ------------------------------- |
 | Windows 10 ou 11           | `ccgLauncher-Setup-….exe`       |
+| Mac com chip Apple (M1…)   | `ccgLauncher-…-arm64.dmg`       |
+| Mac com processador Intel  | `ccgLauncher-…-x64.dmg`         |
 | Arch Linux e derivados     | `ccgLauncher-…-x64.pacman`      |
 | Outras distribuições Linux | `ccgLauncher-…-x86_64.AppImage` |
 
-Os outros arquivos (`latest….yml`, `.blockmap` e "Source code") não precisam ser baixados.
+Os outros arquivos (`.zip`, `latest….yml`, `.blockmap` e "Source code") não precisam ser baixados.
 
 ## Windows
 
@@ -17,6 +19,21 @@ Os outros arquivos (`latest….yml`, `.blockmap` e "Source code") não precisam 
    Clique em **Mais informações** > **Executar assim mesmo**. Faça isso só com arquivos baixados desta
    página.
 3. O app cria um atalho na área de trabalho.
+
+## macOS (experimental)
+
+Esta versão ainda não foi testada num Mac por uma pessoa.
+
+1. Abra o `.dmg` e arraste o **ccgLauncher** para a pasta **Aplicativos**.
+2. Abra o app. Como ele não é assinado pela Apple, o macOS bloqueia na primeira vez.
+3. Vá em **Ajustes do Sistema** > **Privacidade e Segurança**, role até o aviso sobre o ccgLauncher
+   e clique em **Abrir Mesmo Assim**. Faça isso só com arquivos baixados desta página.
+
+Se o macOS disser que o app está danificado, rode no Terminal e abra de novo:
+
+```bash
+xattr -dr com.apple.quarantine /Applications/ccgLauncher.app
+```
 
 ## Arch Linux
 
@@ -39,8 +56,11 @@ chmod +x ccgLauncher-*-x86_64.AppImage
 
 ## Atualizar
 
-Da versão 0.6.0 em diante, no Windows e no AppImage o app baixa as versões novas sozinho e mostra um
-botão verde **Atualizar**. No Arch ele avisa, e você instala o `.pacman` novo.
+O app baixa as versões novas sozinho e mostra um botão verde **Atualizar**: um clique instala e
+reabre. No Arch o sistema pede sua senha.
+
+No Arch, quem está numa versão anterior à 0.9.0 instala o `.pacman` novo à mão uma última vez, com o
+mesmo comando acima.
 
 Para sair de uma versão anterior à 0.6.0, feche o app (ícone da vaquinha > **Sair**) e instale a nova
 por cima. Biblioteca, sessões e logins são mantidos.

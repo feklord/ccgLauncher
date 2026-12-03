@@ -16,9 +16,11 @@ export interface KeyInput {
 }
 
 /** Os mesmos atalhos de aba de um navegador; qualquer outra tecla segue para o jogo. */
-export function tabShortcut(input: KeyInput): TabShortcut | null {
+export function tabShortcut(input: KeyInput, mac = false): TabShortcut | null {
+  // No macOS a tecla Command faz o papel do Ctrl.
+  const modifier = mac ? input.control !== input.meta : input.control && !input.meta;
   // Alt fica de fora: no teclado brasileiro, AltGr chega como Ctrl+Alt.
-  if (input.type !== 'keyDown' || !input.control || input.alt || input.meta) return null;
+  if (input.type !== 'keyDown' || !modifier || input.alt) return null;
   if (input.key === 'Tab') return { type: 'step', delta: input.shift ? -1 : 1 };
   if (input.shift) return null;
   if (/^[1-8]$/.test(input.key)) return { type: 'select', index: Number(input.key) - 1 };

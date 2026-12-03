@@ -10,21 +10,25 @@ function message(state: UpdateState): string {
     case 'downloading':
       return `Baixando a versão ${state.version}… ${state.percent}%`;
     case 'ready':
-      return `A versão ${state.version} está pronta. Ela é instalada ao reiniciar ou ao sair do app.`;
+      return state.mode === 'click'
+        ? `A versão ${state.version} está pronta. Ela só é instalada quando você clicar.`
+        : `A versão ${state.version} está pronta. Ela é instalada ao reiniciar ou ao sair do app.`;
+    case 'installing':
+      return `Instalando a versão ${state.version}… Se o sistema pedir sua senha, confirme na janela dele.`;
     case 'available':
       return `A versão ${state.version} está disponível. Baixe e instale pela página oficial.`;
     case 'error':
       return 'Não foi possível verificar agora. Confira a internet e tente de novo.';
     default:
-      return state.mode === 'auto'
-        ? 'Versões novas são baixadas sozinhas.'
-        : 'O app avisa quando houver uma versão nova.';
+      return state.mode === 'manual'
+        ? 'O app avisa quando houver uma versão nova.'
+        : 'Versões novas são baixadas sozinhas.';
   }
 }
 
 export function UpdatePanel({ state }: { state: UpdateState | null }) {
   if (!state) return null;
-  const busy = state.status === 'checking' || state.status === 'downloading';
+  const busy = ['checking', 'downloading', 'installing'].includes(state.status);
   return (
     <div className="setting update">
       <p role="status">{message(state)}</p>

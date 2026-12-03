@@ -1289,3 +1289,20 @@ input:focus-visible {
 .topbar .tabs li:has(.tab.active) {
   min-width: 118px;
 }
+
+/* ---------- macOS: botões da janela no canto superior esquerdo ---------- */
+
+.mac .dock {
+  padding-top: var(--titlebar);
+  -webkit-app-region: drag;
+}
+
+.mac .dock button,
+.mac .dock-games {
+  -webkit-app-region: no-drag;
+}
+
+.mac .shell.wide .topbar,
+.mac .shell.wide .titlebar {
+  padding-left: 78px;
+}

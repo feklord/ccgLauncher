@@ -1,6 +1,6 @@
 # Manual do ccgLauncher
 
-Vale para a versão **0.8.2**.
+Vale para a versão **0.9.0**.
 
 O ccgLauncher abre jogos idle e de navegador em um só app, com várias contas ao mesmo tempo.
 
@@ -21,7 +21,7 @@ O ccgLauncher abre jogos idle e de navegador em um só app, com várias contas a
 ## Instalar e atualizar
 
 Baixe em [Releases](https://github.com/feklord/ccgLauncher/releases/latest) e siga o
-[guia de instalação](INSTALAR.md) (Windows, Arch Linux e AppImage).
+[guia de instalação](INSTALAR.md) (Windows, macOS, Arch Linux e AppImage).
 
 ### Atualização automática
 
@@ -32,8 +32,12 @@ A partir da versão 0.6.0:
   seguintes, no topo, ao lado dos botões da janela). Nas versões com o botão no topo, um clique já
   reinicia e atualiza. Se não clicar, ela é instalada quando você sair do app pela bandeja
   (**Sair**).
-- **Arch (`.pacman`):** o app só avisa. O botão verde abre a página de download; instale com
-  `sudo pacman -U`.
+- **Arch (`.pacman`), da 0.9.0 em diante:** o app baixa sozinho e o botão **Atualizar** instala. O
+  sistema abre a janela de senha dele (polkit); o app não vê a senha. Se o seu ambiente não tiver
+  quem peça a senha, aparece o comando para copiar e rodar no terminal.
+- **macOS (experimental):** o app baixa sozinho e o botão **Atualizar** troca o app e reabre. Ele
+  precisa estar na pasta **Aplicativos**.
+- No Arch e no macOS, nada é instalado sem o clique, nem ao sair do app.
 - Para verificar na hora: **Configurações** > **Sobre** > **Procurar atualizações**.
 
 Quem está na **0.5.0 ou anterior** precisa instalar a nova versão à mão uma última vez: saia pelo
@@ -108,6 +112,8 @@ Com muitas abas numa janela pequena, role a faixa com a roda do mouse para ver a
 | **Ctrl + Tab** / **Ctrl + Shift + Tab** | Próxima aba / aba anterior     |
 | **Ctrl + W**                            | Fecha a sessão atual           |
 
+No macOS, **Command** também funciona no lugar do **Ctrl** (para trocar de aba com Tab, use Ctrl).
+
 Os atalhos funcionam mesmo quando você está digitando dentro do jogo, e por isso essas combinações não
 chegam a ele. Depois de usar um atalho, clique no jogo antes de usar outras teclas nele.
 
@@ -145,7 +151,7 @@ Em painéis estreitos, o zoom e a memória ficam escondidos. Amplie a sessão pa
 
 - Na primeira vez que você fecha a janela, o app pergunta se deve **minimizar para a bandeja** ou
   **fechar**. Dá para mudar depois em **Configurações**.
-- Na bandeja (perto do relógio), as sessões continuam rodando. Clique no ícone da vaquinha para
+- Na bandeja (perto do relógio; no macOS, na barra de menus), as sessões continuam rodando. Clique no ícone da vaquinha para
   voltar; botão direito > **Sair** encerra de vez.
 - Continuar rodando não garante progresso se o jogo depender de a tela estar visível ou cair a
   conexão.
@@ -191,17 +197,19 @@ Para economizar mais, **feche** as sessões que não está usando: cada uma é u
 - Cerca de 35 segundos depois de você fechar a última sessão, o app solta a memória que guardava de
   reserva.
 - O número em **MB** no topo é a memória própria do app. Se o computador tiver menos de 1 GB livre,
-  ele fica amarelo e avisa.
+  ele fica amarelo e avisa (no macOS esse aviso não existe).
 
 ## Cor do app
 
 Em **Configurações > Aparência** escolha entre roxo (padrão), azul, ciano, verde, laranja, vermelho,
-rosa e cinza. Vale na hora, sem reiniciar.
+rosa e cinza. Vale na hora, sem reiniciar. No Windows, o botão do app some da barra de tarefas por
+cerca de um segundo e meio e volta com a nova cor.
 
 A vaquinha muda junto: no topo do menu, na janela, na bandeja e nos atalhos da área de trabalho, do
 menu Iniciar e fixados na barra de tarefas, além do botão do app aberto na barra de tarefas. O
 Windows pode levar alguns instantes para redesenhar um atalho. O arquivo do instalador e o executável continuam com a vaquinha roxa. No Linux, o ícone do
-menu só muda no pacote do Arch; no AppImage mudam a janela e a bandeja.
+menu só muda no pacote do Arch; no AppImage mudam a janela e a bandeja. No
+macOS mudam o ícone no Dock, com o app aberto, e o da barra de menus.
 
 ## Grupos de sessões
 
@@ -238,6 +246,7 @@ Em **Configurações > Sobre**, **Enviar sugestão** ou **Relatar problema** abr
 | "Confirme que é humano"          | Clique você mesmo                                                                          |
 | Computador lento                 | **Feche** sessões que não está usando ou mostre menos por tela                             |
 | Download, câmera ou microfone    | Ficam bloqueados nos jogos, de propósito                                                   |
+| macOS não deixa abrir o app      | Veja **macOS** no [guia de instalação](INSTALAR.md)                                        |
 | Windows "protegeu o computador"  | **Mais informações** > **Executar assim mesmo**, só com arquivo baixado da página oficial  |
 
 **Pedir ajuda:** em **Configurações** > **Estabilidade** > **Abrir pasta de registros**, envie o
@@ -250,6 +259,7 @@ Tudo fica só no seu computador:
 
 - Windows: `%APPDATA%\ccgLauncher`
 - Linux: `~/.config/ccgLauncher`
+- macOS: `~/Library/Application Support/ccgLauncher`
 
 O ccgLauncher não lê nem envia suas senhas. Cada jogo é um site de terceiros: confira as regras dele
 antes de usar várias contas.
