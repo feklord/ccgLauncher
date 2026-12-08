@@ -50,7 +50,12 @@ escrita atômica (Etapa 2). Reavaliar só se surgir necessidade real de consulta
   da página é reduzido por `fitZoom`.
 - A view é desenhada **por cima** do HTML. A UI informa o retângulo (`GameArea`) e a tira da tela
   sempre que precisa mostrar um diálogo, um erro ou outra seção.
-- Views de jogo não recebem preload; `sandbox`, `contextIsolation`, sem Node.
+- Views de jogo não recebem a ponte do app: `sandbox`, `contextIsolation`, sem Node. A única exceção
+  de preload é o volume, descrito abaixo.
+- **Volume por sessão:** o Electron só silencia. Em sessões com volume abaixo de 100, o preload
+  `game-audio.ts` é registrado na partition e aplica `installVolume` (`shared/audio.ts`) na página:
+  ganho antes da saída da Web Audio e escala no volume de áudio/vídeo. Nada é exposto à página. O
+  único canal de IPC atendido devolve um número. Não alcança quadros (iframes).
 - `backgroundThrottling: false`: sessões escondidas continuam rodando, ao custo de CPU.
 - Navegação só http(s). Popups com janela própria (OAuth) abrem na mesma partition; links em
   nova aba para outra origem vão para o navegador padrão.

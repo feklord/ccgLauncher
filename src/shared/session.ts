@@ -13,6 +13,8 @@ export interface Session {
   zoom: number;
   /** Sem som. */
   muted: boolean;
+  /** De 0 a 100. */
+  volume: number;
 }
 
 export type SessionStatus = 'closed' | 'loading' | 'ready' | 'error' | 'crashed';
@@ -21,6 +23,8 @@ export interface SessionState extends Session {
   status: SessionStatus;
   /** Mensagem quando status é 'error' ou 'crashed'. */
   error: string | null;
+  /** O volume escolhido só passa a valer depois de recarregar. */
+  volumePending: boolean;
 }
 
 /** Memória aproximada, em MB. */

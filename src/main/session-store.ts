@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { cleanVolume, VOLUME_MAX } from '../shared/audio';
 import { cleanGroupName, GROUPS_MAX, sameName, type SessionGroup } from '../shared/groups';
 import { cleanSessionName, cleanZoom, isSessionId, type Session } from '../shared/session';
 import { readJsonSafe, writeJsonAtomic } from './json-file';
@@ -53,6 +54,7 @@ export class SessionStore {
       createdAt: new Date().toISOString(),
       zoom: 1,
       muted: false,
+      volume: VOLUME_MAX,
     };
     this.commit({ ...this.data, sessions: [...this.data.sessions, session] });
     return { ...session };
@@ -82,6 +84,16 @@ export class SessionStore {
     this.commit({
       ...this.data,
       sessions: this.data.sessions.map((s) => (s.id === id ? { ...s, muted } : s)),
+    });
+  }
+
+  setVolume(id: string, volume: number): void {
+    if (!this.get(id)) return;
+    this.commit({
+      ...this.data,
+      sessions: this.data.sessions.map((s) =>
+        s.id === id ? { ...s, volume: cleanVolume(volume) } : s,
+      ),
     });
   }
 
@@ -195,7 +207,9 @@ function parseSessions(raw: unknown): SessionsFile {
     }
     const createdAt = String(s.createdAt ?? '');
     const zoom = cleanZoom(s.zoom);
-    return { id: s.id, gameId: s.gameId, name, createdAt, zoom, muted: s.muted === true };
+    const muted = s.muted === true;
+    const volume = cleanVolume(s.volume);
+    return { id: s.id, gameId: s.gameId, name, createdAt, zoom, muted, volume };
   });
   // Campos novos: arquivos gravados antes deles continuam válidos.
   const known = new Set(sessions.map((s) => s.id));

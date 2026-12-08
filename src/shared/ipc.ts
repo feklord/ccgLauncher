@@ -61,6 +61,7 @@ export const IpcChannels = {
   sessionsMemory: 'sessions:memory',
   sessionsZoom: 'sessions:zoom',
   sessionsSetMuted: 'sessions:set-muted',
+  sessionsSetVolume: 'sessions:set-volume',
   sessionsClearData: 'sessions:clear-data',
   settingsSetAutoRecover: 'settings:set-auto-recover',
   /** main -> UI */
@@ -165,6 +166,7 @@ export interface CcgApi {
     memory(): Promise<MemoryUsage>;
     zoom(id: string, step: ZoomStep): Promise<void>;
     setMuted(id: string, muted: boolean): Promise<void>;
+    setVolume(id: string, volume: number): Promise<void>;
     /** Apaga o cache ou todos os dados de navegação da sessão. */
     clearData(id: string, what: ClearTarget): Promise<void>;
     /** Nova ordem das abas. */

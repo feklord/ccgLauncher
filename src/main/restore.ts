@@ -43,6 +43,7 @@ export function restoreBackup(
       found = store.create(gameId, item.name);
       store.setZoom(found.id, item.zoom);
       store.setMuted(found.id, item.muted);
+      store.setVolume(found.id, item.volume);
       added.sessions++;
     }
     claimed.add(found.id);

@@ -1,6 +1,7 @@
 import { app, BrowserWindow, clipboard, ipcMain, shell, type IpcMainInvokeEvent } from 'electron';
 import { mkdirSync } from 'node:fs';
 import { release } from 'node:os';
+import { AUDIO_GET } from '../shared/audio';
 import { environmentText, isFeedbackKind, issueUrl } from '../shared/feedback';
 import { exportBackup, importBackup } from './backup-files';
 import {
@@ -157,6 +158,11 @@ export function registerIpcHandlers(
   handle(IpcChannels.quit, () => void setImmediate(() => app.quit()));
   handle(IpcChannels.sessionsMemory, () => sessions.memory());
   handle(IpcChannels.sessionsSetMuted, (_event, id, muted) => sessions.setMuted(id, muted));
+  handle(IpcChannels.sessionsSetVolume, (_event, id, volume) => sessions.setVolume(id, volume));
+  // Único canal atendido para páginas de jogo (pelo preload delas): devolve só um número.
+  ipcMain.on(AUDIO_GET, (event) => {
+    event.returnValue = sessions.volumeFor(event.sender);
+  });
   handle(IpcChannels.sessionsZoom, (_event, id, step) => sessions.zoom(id, step));
   handle(IpcChannels.sessionsClearData, (_event, id, what) => sessions.clearData(id, what));
   handle(IpcChannels.settingsSetAutoRecover, (_event, value) => settings.setAutoRecover(value));

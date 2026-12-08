@@ -234,6 +234,9 @@ export function SessionsView(props: Props) {
               onToggleSound={() =>
                 void run(() => window.ccg.sessions.setMuted(session.id, !session.muted))
               }
+              onVolume={(volume) =>
+                void run(() => window.ccg.sessions.setVolume(session.id, volume))
+              }
               onReload={() => void run(() => window.ccg.sessions.reload(session.id))}
               onOpen={() => void run(() => window.ccg.sessions.open(session.id))}
               onClose={() => {

@@ -4,6 +4,7 @@ import { statusLabel } from '../status';
 import { GameArea } from './GameArea';
 import { GameIcon } from './GameIcon';
 import { IconButton } from './Icon';
+import { VolumeControl } from './VolumeControl';
 
 interface Props {
   session: SessionState;
@@ -20,6 +21,7 @@ interface Props {
   onReload: () => void;
   onMinimize: () => void;
   onToggleSound: () => void;
+  onVolume: (volume: number) => void;
   onClear: () => void;
   onOpen: () => void;
   onClose: () => void;
@@ -77,10 +79,11 @@ export function SessionPanel(props: Props) {
         {isOpen && (
           <IconButton icon="reload" label={`Recarregar ${name}`} onClick={props.onReload} />
         )}
-        <IconButton
-          icon={session.muted ? 'muted' : 'sound'}
-          label={session.muted ? `Ativar som de ${name}` : `Silenciar ${name}`}
-          onClick={props.onToggleSound}
+        <VolumeControl
+          session={session}
+          onToggleSound={props.onToggleSound}
+          onVolume={props.onVolume}
+          onReload={props.onReload}
         />
         {isOpen && (
           <IconButton icon="minimize" label={`Minimizar ${name}`} onClick={props.onMinimize} />

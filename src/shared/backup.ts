@@ -2,6 +2,7 @@
  * Formato do backup: jogos, sessões (só nome e ajustes) e grupos. Nunca contém logins, cookies
  * ou qualquer dado de navegação. Código puro.
  */
+import { cleanVolume } from './audio';
 import { cleanGroupName, GROUPS_MAX, type SessionGroup } from './groups';
 import { validateGameInput, type Game, type GameInput } from './library';
 import { cleanSessionName, cleanZoom, type Session } from './session';
@@ -15,7 +16,14 @@ export interface Backup {
   app: typeof APP;
   version: typeof VERSION;
   games: (Required<GameInput> & { ref: string })[];
-  sessions: { ref: string; game: string; name: string; zoom: number; muted: boolean }[];
+  sessions: {
+    ref: string;
+    game: string;
+    name: string;
+    zoom: number;
+    muted: boolean;
+    volume: number;
+  }[];
   groups: { name: string; sessions: string[] }[];
 }
 
@@ -30,12 +38,13 @@ export function buildBackup(games: Game[], sessions: Session[], groups: SessionG
       icon,
       notifications,
     })),
-    sessions: sessions.map(({ id, gameId, name, zoom, muted }) => ({
+    sessions: sessions.map(({ id, gameId, name, zoom, muted, volume }) => ({
       ref: id,
       game: gameId,
       name,
       zoom,
       muted,
+      volume,
     })),
     groups: groups.map((group) => ({ name: group.name, sessions: [...group.sessions] })),
   };
@@ -63,12 +72,20 @@ export function parseBackup(raw: unknown): Backup | null {
   }
   const gameRefs = new Set(result.games.map((game) => game.ref));
   for (const item of sessions) {
-    const { ref, game, name, zoom, muted } = record(item);
+    const { ref, game, name, zoom, muted, volume } = record(item);
     const clean = cleanSessionName(name);
     if (typeof ref !== 'string' || typeof game !== 'string' || !gameRefs.has(game) || !clean) {
       return null;
     }
-    result.sessions.push({ ref, game, name: clean, zoom: cleanZoom(zoom), muted: muted === true });
+    result.sessions.push({
+      ref,
+      game,
+      name: clean,
+      zoom: cleanZoom(zoom),
+      muted: muted === true,
+      // Backups antigos não têm volume: fica em 100.
+      volume: cleanVolume(volume),
+    });
   }
   for (const item of groups) {
     const { name, sessions: members } = record(item);

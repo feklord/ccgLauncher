@@ -10,6 +10,7 @@ import {
 import { freemem } from 'node:os';
 import { rmSync } from 'node:fs';
 import { join } from 'node:path';
+import { AUDIO_SET, cleanVolume, VOLUME_MAX } from '../shared/audio';
 import {
   fitZoom,
   isClearTarget,
@@ -37,6 +38,8 @@ interface OpenSession {
   status: Exclude<SessionStatus, 'closed'>;
   error: string | null;
   popups: Set<BrowserWindow>;
+  /** A página atual foi carregada já com o controle de volume. */
+  volumeReady: boolean;
   /** Escala automática: menor que 1 quando está num painel da grade. */
   fit: number;
   /** Escala final aplicada à página (automática vezes a do usuário). */
@@ -59,6 +62,18 @@ export interface ManagerOptions {
   iconFound: (gameId: string, ses: Session, urls: string[]) => void;
   /** Uma sessão parou e não vai se recuperar sozinha. */
   needsAttention: (sessionId: string, title: string, body: string) => void;
+}
+
+const VOLUME_SCRIPT = 'ccg-volume';
+
+/** Registra o controle de volume nas próximas páginas carregadas por esta sessão. */
+function prepareVolume(ses: Session): void {
+  if (ses.getPreloadScripts().some((script) => script.id === VOLUME_SCRIPT)) return;
+  ses.registerPreloadScript({
+    id: VOLUME_SCRIPT,
+    type: 'frame',
+    filePath: join(__dirname, '../preload/game-audio.js'),
+  });
 }
 
 /** Os processos dos jogos levam cerca de 30 s para sair depois de fechados. */
@@ -142,7 +157,12 @@ export class SessionManager {
   list(): SessionState[] {
     return this.store.list().map((saved) => {
       const live = this.open.get(saved.id);
-      return { ...saved, status: live?.status ?? 'closed', error: live?.error ?? null };
+      return {
+        ...saved,
+        status: live?.status ?? 'closed',
+        error: live?.error ?? null,
+        volumePending: Boolean(live && saved.volume < VOLUME_MAX && !live.volumeReady),
+      };
     });
   }
 
@@ -179,11 +199,13 @@ export class SessionManager {
       status: 'loading',
       error: null,
       popups: new Set(),
+      volumeReady: false,
       fit: 1,
       zoom: saved.zoom,
       attempts: { error: 0, crashed: 0 },
     };
     view.webContents.setAudioMuted(saved.muted);
+    if (saved.volume < VOLUME_MAX) prepareVolume(view.webContents.session);
     this.open.set(saved.id, entry);
     window.contentView.addChildView(view);
     this.watch(saved.id, entry);
@@ -299,6 +321,37 @@ export class SessionManager {
       for (const popup of entry.popups) popup.webContents.setAudioMuted(muted);
     }
     this.emit();
+  }
+
+  setVolume(id: unknown, volume: unknown): void {
+    if (!isSessionId(id) || typeof volume !== 'number' || !this.store.get(id)) return;
+    const level = cleanVolume(volume);
+    this.store.setVolume(id, level);
+    if (level < VOLUME_MAX) prepareVolume(electronSession.fromPartition(partitionName(id)));
+    const entry = this.open.get(id);
+    if (entry) {
+      const pages = [entry.view.webContents, ...[...entry.popups].map((p) => p.webContents)];
+      for (const page of pages) page.send(AUDIO_SET, level);
+    }
+    this.emit();
+  }
+
+  /**
+   * Responde ao preload de uma página de jogo: qual volume aplicar. Quem não for uma sessão aberta
+   * recebe 100, que não altera nada.
+   */
+  volumeFor(contents: WebContents): number {
+    for (const [id, entry] of this.open) {
+      const main = entry.view.webContents === contents;
+      if (!main && ![...entry.popups].some((popup) => popup.webContents === contents)) continue;
+      const level = this.store.get(id)?.volume ?? VOLUME_MAX;
+      if (main && level < VOLUME_MAX && !entry.volumeReady) {
+        entry.volumeReady = true;
+        this.emit();
+      }
+      return level;
+    }
+    return VOLUME_MAX;
   }
 
   /** Apaga o cache, ou todos os dados (sai da conta). Reabre a sessão se estava aberta. */
@@ -441,6 +494,8 @@ export class SessionManager {
     contents.on('did-start-navigation', (details) => {
       if (!details.isMainFrame || details.isSameDocument) return;
       clearTimeout(entry.retryTimer);
+      // Documento novo: o preload avisa de novo se aplicar o volume.
+      entry.volumeReady = false;
       this.update(id, entry, 'loading');
     });
     contents.on('did-fail-load', (_event, code, description, _url, isMainFrame) => {

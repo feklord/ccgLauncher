@@ -1,6 +1,6 @@
 # Manual do ccgLauncher
 
-Vale para a versão **0.9.0**.
+Vale para a versão **0.10.0**.
 
 O ccgLauncher abre jogos idle e de navegador em um só app, com várias contas ao mesmo tempo.
 
@@ -125,6 +125,7 @@ chegam a ele. Depois de usar um atalho, clique no jogo antes de usar outras tecl
 | Porcentagem      | Volta ao zoom padrão                                        |
 | **Recarregar**   | Recarrega o jogo                                            |
 | **Silenciar**    | Tira ou devolve o som desta sessão                          |
+| Barrinha de som  | Volume desta sessão, de 0 a 100%                            |
 | **Minimizar**    | Tira da grade **sem parar**; a aba traz de volta            |
 | **Ampliar**      | Mostra só esta sessão (**Voltar à grade** desfaz)           |
 | **Renomear**     | Muda o nome da sessão                                       |
@@ -133,6 +134,22 @@ chegam a ele. Depois de usar um atalho, clique no jogo antes de usar outras tecl
 | **Excluir**      | Apaga a sessão e o login. Não dá para desfazer              |
 
 Em painéis estreitos, o zoom e a memória ficam escondidos. Amplie a sessão para vê-los.
+
+### Volume de cada sessão
+
+Disponível a partir da versão 0.10.0.
+
+Arraste a barrinha à direita do alto-falante, no alto de cada tela. Vale só para aquela sessão, é
+lembrado e entra no backup. Em telas estreitas, passe o mouse no alto-falante para a barrinha
+aparecer. O alto-falante continua silenciando.
+
+- Na primeira vez que você baixar o volume de uma sessão já aberta, aparece **aplicar**, que
+  recarrega o jogo. Depois disso, a mudança é na hora.
+- Para isso o app coloca um pequeno controle de som dentro da página do jogo. Ele só mexe no som:
+  não lê dados, não clica e não joga por você. Em 100%, numa sessão aberta assim, a página não é
+  alterada.
+- Alguns jogos podem não obedecer, por exemplo quando o som vem de um quadro de outro site. Confira
+  também se as regras do jogo permitem alterar a página.
 
 ## Botões do topo
 

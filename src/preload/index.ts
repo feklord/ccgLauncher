@@ -59,6 +59,7 @@ const api: CcgApi = {
     place: (id, bounds, fit) => ipcRenderer.invoke(IpcChannels.sessionsPlace, id, bounds, fit),
     memory: () => ipcRenderer.invoke(IpcChannels.sessionsMemory),
     setMuted: (id, muted) => ipcRenderer.invoke(IpcChannels.sessionsSetMuted, id, muted),
+    setVolume: (id, volume) => ipcRenderer.invoke(IpcChannels.sessionsSetVolume, id, volume),
     zoom: (id, step) => ipcRenderer.invoke(IpcChannels.sessionsZoom, id, step),
     clearData: (id, what) => ipcRenderer.invoke(IpcChannels.sessionsClearData, id, what),
     reorder: (ids) => ipcRenderer.invoke(IpcChannels.sessionsReorder, ids),

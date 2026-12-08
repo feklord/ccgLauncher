@@ -520,6 +520,45 @@ input:focus-visible {
   font-size: 12px;
 }
 
+.volume {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+}
+
+.volume-slider {
+  display: flex;
+  align-items: center;
+}
+
+.volume input {
+  width: 56px;
+  height: 14px;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+/* Silenciada: o volume continua ajustável, só aparece apagado. */
+.volume input.off {
+  opacity: 0.4;
+}
+
+.volume-apply {
+  all: unset;
+  padding: 0 6px;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.volume-apply:focus-visible {
+  outline: 2px solid var(--accent);
+}
+
 .panel .game-area {
   border: 0;
   border-top: 1px solid var(--border);
@@ -782,6 +821,31 @@ input:focus-visible {
   font-size: 11px;
   color: var(--muted);
   cursor: pointer;
+}
+
+@container (max-width: 440px) {
+  /* Sem espaço: o controle abre por cima dos botões ao lado quando o mouse chega no alto-falante. */
+  .volume-apply {
+    padding: 0 2px;
+  }
+
+  .volume-slider {
+    position: absolute;
+    left: 100%;
+    z-index: 1;
+    height: 22px;
+    padding: 0 8px;
+    background: var(--bg-hover);
+    border-radius: 6px;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .volume:hover .volume-slider,
+  .volume:focus-within .volume-slider {
+    opacity: 1;
+    pointer-events: auto;
+  }
 }
 
 @container (max-width: 540px) {
