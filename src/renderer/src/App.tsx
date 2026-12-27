@@ -25,6 +25,9 @@ export function App() {
   const [section, setSection] = useState<SectionId>('general');
   /** Sessões fora da grade, mas ainda rodando. */
   const [minimized, setMinimized] = useState<ReadonlySet<string>>(new Set());
+  /** Visão geral no lugar das páginas dos jogos. */
+  const [dashboard, setDashboard] = useState(false);
+  const [single, setSingle] = useFlag('ui.single-session');
   /** Selecionar uma sessão sempre a traz de volta à grade. */
   const select = (id: string | null) => {
     setActiveSession(id);
@@ -45,6 +48,7 @@ export function App() {
   };
   const showSession = (id: string) => {
     select(id);
+    setDashboard(false);
     setView('sessions');
   };
   // Mostra a sessão reaberta ao iniciar ou a de uma notificação clicada.
@@ -94,8 +98,18 @@ export function App() {
       own.find((s) => s.id === activeSession) ?? own.find((s) => s.status !== 'closed') ?? own[0];
     if (target) select(target.id);
     else setNewSessionFor(game);
+    setDashboard(false);
     setView('sessions');
   }
+
+  function newSession(game: Game) {
+    setNewSessionFor(game);
+    setView('sessions');
+  }
+
+  // Sem abas no topo (grade e Painel), a lista de contas da barra lateral é a navegação.
+  const tabs = view === 'sessions' && !dashboard && (single || wide);
+  const current = activeOf(sessions.sessions, activeSession, minimized);
 
   return (
     <div className={wide ? 'shell wide' : 'shell'}>
@@ -103,8 +117,13 @@ export function App() {
         view={view}
         games={library.games}
         sessions={sessions.sessions}
+        activeId={view === 'sessions' ? (current?.id ?? null) : null}
+        minimized={minimized}
+        listsSessions={!tabs}
         onNavigate={setView}
         onPlay={play}
+        onSelectSession={showSession}
+        onNewSession={newSession}
         onAddGame={addGame}
       />
       <div className="stage">
@@ -143,6 +162,10 @@ export function App() {
               newSessionFor={newSessionFor}
               onNewSessionDone={() => setNewSessionFor(null)}
               onAddGame={addGame}
+              single={single}
+              onSingle={setSingle}
+              dashboard={dashboard}
+              onDashboard={setDashboard}
             />
           )}
           {view === 'settings' && (

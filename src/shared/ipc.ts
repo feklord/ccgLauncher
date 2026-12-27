@@ -3,6 +3,7 @@
  * Só tipos e constantes: nada aqui pode depender de Node ou do DOM.
  */
 import type { UpdateState } from './update';
+import type { SessionActivity } from './activity';
 import type { TabShortcut } from './tabs';
 import type { FieldErrors, Game, GameInput } from './library';
 import type { HibernateMinutes } from './hibernate';
@@ -66,6 +67,10 @@ export const IpcChannels = {
   settingsSetAutoRecover: 'settings:set-auto-recover',
   /** main -> UI */
   sessionsChanged: 'sessions:changed',
+  sessionsActivity: 'sessions:activity',
+  sessionsThumbnail: 'sessions:thumbnail',
+  /** main -> UI: uma sessão caiu e voltou sozinha. */
+  sessionsRecovered: 'sessions:recovered',
   /** main -> UI: mostrar uma sessão (clique numa notificação). */
   sessionsReveal: 'sessions:reveal',
 } as const;
@@ -164,6 +169,12 @@ export interface CcgApi {
     /** Desenha a sessão sobre a interface nesse retângulo, ou a esconde (null). */
     place(id: string, bounds: ViewBounds | null, fit: boolean): Promise<void>;
     memory(): Promise<MemoryUsage>;
+    /** Tempo ligado, quedas e histórico, por sessão. */
+    activity(): Promise<Record<string, SessionActivity>>;
+    /** Miniatura da página, ou null. */
+    thumbnail(id: string): Promise<string | null>;
+    /** Devolve a função que cancela a inscrição. */
+    onRecovered(listener: (event: { id: string; seconds: number }) => void): () => void;
     zoom(id: string, step: ZoomStep): Promise<void>;
     setMuted(id: string, muted: boolean): Promise<void>;
     setVolume(id: string, volume: number): Promise<void>;

@@ -58,6 +58,13 @@ const api: CcgApi = {
     delete: (id) => ipcRenderer.invoke(IpcChannels.sessionsDelete, id),
     place: (id, bounds, fit) => ipcRenderer.invoke(IpcChannels.sessionsPlace, id, bounds, fit),
     memory: () => ipcRenderer.invoke(IpcChannels.sessionsMemory),
+    activity: () => ipcRenderer.invoke(IpcChannels.sessionsActivity),
+    thumbnail: (id) => ipcRenderer.invoke(IpcChannels.sessionsThumbnail, id),
+    onRecovered: (listener) => {
+      const handler = (_event: unknown, data: Parameters<typeof listener>[0]) => listener(data);
+      ipcRenderer.on(IpcChannels.sessionsRecovered, handler);
+      return () => void ipcRenderer.removeListener(IpcChannels.sessionsRecovered, handler);
+    },
     setMuted: (id, muted) => ipcRenderer.invoke(IpcChannels.sessionsSetMuted, id, muted),
     setVolume: (id, volume) => ipcRenderer.invoke(IpcChannels.sessionsSetVolume, id, volume),
     zoom: (id, step) => ipcRenderer.invoke(IpcChannels.sessionsZoom, id, step),

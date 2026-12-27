@@ -29,6 +29,7 @@ import { retryDelay, STABLE_AFTER, type FailureKind } from '../shared/recovery';
 import type { Game } from '../shared/library';
 import type { RestoreMode } from '../shared/settings';
 import { GAME_WEB_PREFERENCES, guardGameContents, hardenGameSession } from './game-security';
+import type { ActivityLog } from './activity-log';
 import type { LibraryStore } from './library-store';
 import type { Log } from './logger';
 import type { SessionStore } from './session-store';
@@ -48,6 +49,10 @@ interface OpenSession {
   attempts: Record<FailureKind, number>;
   retryTimer?: NodeJS.Timeout;
   stableTimer?: NodeJS.Timeout;
+  /** O usuário pediu para recarregar: a volta não conta como automática. */
+  manual?: boolean;
+  /** Última miniatura da página, só em memória. */
+  thumbnail?: string;
 }
 
 export interface ManagerOptions {
@@ -62,6 +67,8 @@ export interface ManagerOptions {
   iconFound: (gameId: string, ses: Session, urls: string[]) => void;
   /** Uma sessão parou e não vai se recuperar sozinha. */
   needsAttention: (sessionId: string, title: string, body: string) => void;
+  /** Uma sessão que tinha caído voltou sem o usuário fazer nada. */
+  recovered: (sessionId: string, seconds: number) => void;
 }
 
 const VOLUME_SCRIPT = 'ccg-volume';
@@ -78,6 +85,9 @@ function prepareVolume(ses: Session): void {
 
 /** Os processos dos jogos levam cerca de 30 s para sair depois de fechados. */
 const RELEASE_AFTER_MS = 35_000;
+
+/** Largura das miniaturas do Painel. */
+const THUMBNAIL_WIDTH = 320;
 
 /**
  * Memória própria do processo, em KB. O conjunto de trabalho conta várias vezes o que os processos
@@ -104,6 +114,7 @@ export class SessionManager {
     private readonly store: SessionStore,
     private readonly library: LibraryStore,
     private readonly options: ManagerOptions,
+    private readonly activity: ActivityLog,
   ) {}
 
   /** Apaga as pastas de sessões excluídas. Chamar antes de abrir qualquer sessão. */
@@ -221,6 +232,7 @@ export class SessionManager {
     const entry = typeof id === 'string' ? this.open.get(id) : undefined;
     if (!entry) return;
     this.dispose(id as string, entry);
+    this.activity.closed(id as string, Date.now());
     // Só um fechamento pedido conta; encerrar o app mantém a sessão como aberta.
     this.store.setOpen(id as string, false);
     this.emit();
@@ -236,6 +248,7 @@ export class SessionManager {
     const entry = this.open.get(id);
     if (!entry) return;
     entry.attempts = { error: 0, crashed: 0 };
+    entry.manual = true;
     clearTimeout(entry.retryTimer);
     if (entry.status === 'ready' || entry.status === 'loading') {
       entry.view.webContents.reload();
@@ -249,15 +262,20 @@ export class SessionManager {
     const metrics = app.getAppMetrics();
     const toMb = (kb: number) => Math.round(kb / 1024);
     const sessions: Record<string, number> = {};
+    const cpu: Record<string, number> = {};
+    const oneDecimal = (value: number) => Math.round(value * 10) / 10;
     for (const [id, entry] of this.open) {
       const pid = entry.view.webContents.getOSProcessId();
       const found = metrics.find((metric) => metric.pid === pid);
-      if (found) sessions[id] = toMb(ownMemory(found));
+      if (!found) continue;
+      sessions[id] = toMb(ownMemory(found));
+      cpu[id] = oneDecimal(found.cpu.percentCPUUsage);
     }
+    const totalCpu = oneDecimal(metrics.reduce((sum, m) => sum + m.cpu.percentCPUUsage, 0));
     const total = metrics.reduce((sum, metric) => sum + ownMemory(metric), 0);
     // O macOS usa a memória ociosa como cache: o número "livre" dele alarmaria sem motivo.
     const freeMb = process.platform === 'darwin' ? null : toMb(freemem() / 1024);
-    return { sessions, totalMb: toMb(total), freeMb };
+    return { sessions, totalMb: toMb(total), freeMb, cpu, totalCpu };
   }
 
   /** A lista mudou por fora (backup restaurado): avisa a interface. */
@@ -276,6 +294,7 @@ export class SessionManager {
     const ses = electronSession.fromPartition(partitionName(id));
     // Registra a exclusão primeiro: se o app cair, a pasta é apagada na próxima abertura.
     this.store.remove(id);
+    this.activity.remove(id);
     this.emit();
     await this.wipe(ses, 'all');
   }
@@ -299,7 +318,33 @@ export class SessionManager {
       entry.fit = fit ? fitZoom(bounds) : 1;
       this.applyZoom(id as string, entry);
     }
+    // Saindo da tela: guarda como a página estava, para a miniatura.
+    else if (entry.view.getVisible()) void this.capture(entry);
     entry.view.setVisible(bounds !== null);
+  }
+
+  /** Miniatura da página (data URL), ou null se ainda não deu para desenhar. */
+  async thumbnail(id: unknown): Promise<string | null> {
+    const entry = typeof id === 'string' ? this.open.get(id) : undefined;
+    if (!entry) return null;
+    await this.capture(entry);
+    return entry.thumbnail ?? null;
+  }
+
+  private async capture(entry: OpenSession): Promise<void> {
+    if (entry.status !== 'ready' || entry.view.webContents.isDestroyed()) return;
+    try {
+      // Uma página escondida pode nunca responder: não esperamos para sempre.
+      const image = await Promise.race([
+        entry.view.webContents.capturePage(undefined, { stayHidden: true }),
+        new Promise<null>((resolve) => setTimeout(() => resolve(null), 1500).unref()),
+      ]);
+      if (image && !image.isEmpty()) {
+        entry.thumbnail = image.resize({ width: THUMBNAIL_WIDTH }).toDataURL();
+      }
+    } catch {
+      // Fica a miniatura anterior.
+    }
   }
 
   zoom(id: unknown, step: unknown): void {
@@ -394,6 +439,7 @@ export class SessionManager {
 
   /** Força a gravação de cookies e local storage em disco. */
   async flush(): Promise<void> {
+    this.activity.flush(Date.now());
     await Promise.all(
       [...this.used].map(async (partition) => {
         const ses = electronSession.fromPartition(partition);
@@ -451,6 +497,8 @@ export class SessionManager {
       }
     }
     this.options.log(`sessao ${id}: ${error}`);
+    entry.manual = false;
+    this.activity.drop(id, kind, Date.now());
     this.update(id, entry, kind, error);
     if (!retrying) this.askForAttention(id);
   }
@@ -472,6 +520,10 @@ export class SessionManager {
     clearTimeout(entry.stableTimer);
     entry.stableTimer = setTimeout(() => (entry.attempts.crashed = 0), STABLE_AFTER * 1000);
     this.update(id, entry, 'ready');
+    const auto = !entry.manual;
+    entry.manual = false;
+    const seconds = this.activity.back(id, auto, Date.now());
+    if (seconds !== null && auto) this.options.recovered(id, seconds);
   }
 
   private update(
@@ -481,6 +533,8 @@ export class SessionManager {
     error: string | null = null,
   ): void {
     if (this.open.get(id) !== entry) return;
+    if (status === 'ready') this.activity.up(id, Date.now());
+    else this.activity.down(id, Date.now());
     if (entry.status === status && entry.error === error) return;
     entry.status = status;
     entry.error = error;
@@ -536,6 +590,7 @@ export class SessionManager {
 
   private dispose(id: string, entry: OpenSession): void {
     this.open.delete(id);
+    this.activity.down(id, Date.now());
     clearTimeout(entry.retryTimer);
     clearTimeout(entry.stableTimer);
     for (const popup of entry.popups) if (!popup.isDestroyed()) popup.destroy();

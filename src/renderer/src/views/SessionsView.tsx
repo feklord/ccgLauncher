@@ -3,7 +3,9 @@ import type { SessionGroup } from '../../../shared/groups';
 import type { Game } from '../../../shared/library';
 import type { UpdateState } from '../../../shared/update';
 import { GRID_SIZES, LOW_MEMORY_MB, type SessionState } from '../../../shared/session';
+import { Dashboard } from '../components/Dashboard';
 import { GroupsDialog } from '../components/GroupsDialog';
+import { Inspector } from '../components/Inspector';
 import { IconButton } from '../components/Icon';
 import { OpenGameDialog } from '../components/OpenGameDialog';
 import {
@@ -17,8 +19,9 @@ import { SessionTabs } from '../components/SessionTabs';
 import { StartCard } from '../components/StartCard';
 import { UpdateButton } from '../components/UpdateButton';
 import { errorMessage } from '../errors';
+import { useActivity } from '../useActivity';
 import { useMemory } from '../useMemory';
-import { useChoice, useFlag } from '../usePreference';
+import { useChoice } from '../usePreference';
 import { activeOf, type Sessions } from '../useSessions';
 
 interface Props {
@@ -39,7 +42,16 @@ interface Props {
   newSessionFor: Game | null;
   onNewSessionDone: () => void;
   onAddGame: () => void;
+  /** Uma sessão por vez, com as abas no topo. */
+  single: boolean;
+  onSingle: (single: boolean) => void;
+  dashboard: boolean;
+  onDashboard: (dashboard: boolean) => void;
 }
+
+const INSPECTOR_KEY = 'ui.inspector';
+/** Em janelas menores que isto o painel da conta começa fechado, para não apertar os jogos. */
+const INSPECTOR_FROM = 1200;
 
 type Dialog =
   | { type: 'rename' | 'delete' | 'clear'; id: string }
@@ -49,7 +61,11 @@ type Dialog =
 
 export function SessionsView(props: Props) {
   const { data, games, activeId, onSelect, expanded, onExpand, newSessionFor } = props;
-  const [single, setSingle] = useFlag('ui.single-session');
+  const { single, onSingle: setSingle, dashboard, onDashboard } = props;
+  const [inspector, setInspector] = useState(() => {
+    const saved = localStorage.getItem(INSPECTOR_KEY);
+    return saved === null ? window.innerWidth >= INSPECTOR_FROM : saved === '1';
+  });
   const [gridSize, setGridSize] = useChoice('ui.grid-size', GRID_SIZES, 4);
   const [ownDialog, setDialog] = useState<Dialog>(null);
   const [failure, setFailure] = useState<string | null>(null);
@@ -58,6 +74,16 @@ export function SessionsView(props: Props) {
   const { sessions } = data;
   const openCount = sessions.filter((s) => s.status !== 'closed').length;
   const memory = useMemory(openCount);
+  const activity = useActivity(sessions);
+  const toggleInspector = () => {
+    localStorage.setItem(INSPECTOR_KEY, inspector ? '0' : '1');
+    setInspector(!inspector);
+  };
+  const power = (ids: string[], on: boolean) =>
+    void run(async () => {
+      for (const id of ids) await window.ccg.sessions[on ? 'open' : 'close'](id);
+    });
+  const showTabs = !dashboard && (single || expanded);
   const low = typeof memory?.freeMb === 'number' && memory.freeMb < LOW_MEMORY_MB;
   const visible = sessions.filter((s) => !props.minimized.has(s.id));
   const active = activeOf(sessions, activeId, props.minimized);
@@ -120,15 +146,21 @@ export function SessionsView(props: Props) {
 
       {sessions.length > 0 && (
         <div className="topbar">
-          <SessionTabs
-            sessions={sessions}
-            gameOf={gameOf}
-            activeId={active?.id ?? null}
-            minimized={props.minimized}
-            onSelect={onSelect}
-            onClose={props.onCloseTab}
-            onReorder={(ids) => void run(() => window.ccg.sessions.reorder(ids))}
-          />
+          {showTabs ? (
+            <SessionTabs
+              sessions={sessions}
+              gameOf={gameOf}
+              activeId={active?.id ?? null}
+              minimized={props.minimized}
+              onSelect={onSelect}
+              onClose={props.onCloseTab}
+              onReorder={(ids) => void run(() => window.ccg.sessions.reorder(ids))}
+            />
+          ) : (
+            <span className="topbar-title">
+              {dashboard ? 'Painel' : active && gameOf(active)?.name}
+            </span>
+          )}
           <IconButton
             icon="plus"
             label="Adicionar sessão"
@@ -169,9 +201,18 @@ export function SessionsView(props: Props) {
             ))}
           </select>
           <IconButton
+            icon="dashboard"
+            label="Painel"
+            pressed={dashboard}
+            onClick={() => onDashboard(!dashboard)}
+          />
+          <IconButton
             icon={single ? 'grid' : 'single'}
             label={single ? 'Ver em grade' : 'Ver uma'}
-            onClick={() => setSingle(!single)}
+            onClick={() => {
+              onDashboard(false);
+              setSingle(!single);
+            }}
           />
           <IconButton
             icon={allMuted ? 'muted' : 'sound'}
@@ -179,6 +220,12 @@ export function SessionsView(props: Props) {
             onClick={muteAll}
           />
           <IconButton icon="reload" label="Recarregar todas" onClick={reloadAll} />
+          <IconButton
+            icon="details"
+            label="Detalhes da conta"
+            pressed={inspector}
+            onClick={toggleInspector}
+          />
           <IconButton
             icon={expanded ? 'collapse' : 'maximize'}
             label={expanded ? 'Mostrar menu' : 'Expandir jogo'}
@@ -202,54 +249,88 @@ export function SessionsView(props: Props) {
         </p>
       )}
 
-      {sessions.length === 0 ? (
-        <StartCard
-          games={games}
-          onPick={(game) => setDialog({ type: 'new', game })}
-          onAddGame={props.onAddGame}
-        />
-      ) : panels.length === 0 ? (
-        <p className="all-minimized muted">
-          Todas as sessões estão minimizadas e continuam rodando. Clique numa aba para trazer de
-          volta.
-        </p>
-      ) : (
-        <div className={`panels count-${panels.length}`}>
-          {panels.map((session) => (
-            <SessionPanel
-              key={session.id}
-              session={session}
-              game={gameOf(session)}
-              active={session.id === active?.id}
-              memoryMb={memory?.sessions[session.id]}
-              inGrid={inGrid}
-              covered={dialog !== null}
-              onSelect={() => onSelect(session.id)}
-              onToggleLayout={() => {
-                onSelect(session.id);
-                setSingle(inGrid);
-              }}
-              onZoom={(step) => void run(() => window.ccg.sessions.zoom(session.id, step))}
-              onMinimize={() => props.onMinimize(session.id)}
-              onToggleSound={() =>
-                void run(() => window.ccg.sessions.setMuted(session.id, !session.muted))
-              }
-              onVolume={(volume) =>
-                void run(() => window.ccg.sessions.setVolume(session.id, volume))
-              }
-              onReload={() => void run(() => window.ccg.sessions.reload(session.id))}
-              onOpen={() => void run(() => window.ccg.sessions.open(session.id))}
-              onClose={() => {
-                onSelect(session.id);
-                void run(() => window.ccg.sessions.close(session.id));
-              }}
-              onRename={() => setDialog({ type: 'rename', id: session.id })}
-              onClear={() => setDialog({ type: 'clear', id: session.id })}
-              onDelete={() => setDialog({ type: 'delete', id: session.id })}
-            />
-          ))}
-        </div>
-      )}
+      <div className="sessions-body">
+        {sessions.length === 0 ? (
+          <StartCard
+            games={games}
+            onPick={(game) => setDialog({ type: 'new', game })}
+            onAddGame={props.onAddGame}
+          />
+        ) : dashboard ? (
+          <Dashboard
+            sessions={sessions}
+            games={games}
+            memory={memory}
+            activity={activity}
+            onPower={power}
+            onView={(id) => {
+              onDashboard(false);
+              onSelect(id);
+            }}
+          />
+        ) : panels.length === 0 ? (
+          <p className="all-minimized muted">
+            Todas as sessões estão minimizadas e continuam rodando. Clique numa conta para trazer de
+            volta.
+          </p>
+        ) : (
+          <div className={`panels count-${panels.length}`}>
+            {panels.map((session) => (
+              <SessionPanel
+                key={session.id}
+                session={session}
+                game={gameOf(session)}
+                active={session.id === active?.id}
+                memoryMb={memory?.sessions[session.id]}
+                inGrid={inGrid}
+                covered={dialog !== null}
+                onSelect={() => onSelect(session.id)}
+                onToggleLayout={() => {
+                  onSelect(session.id);
+                  setSingle(inGrid);
+                }}
+                onZoom={(step) => void run(() => window.ccg.sessions.zoom(session.id, step))}
+                onMinimize={() => props.onMinimize(session.id)}
+                onToggleSound={() =>
+                  void run(() => window.ccg.sessions.setMuted(session.id, !session.muted))
+                }
+                onVolume={(volume) =>
+                  void run(() => window.ccg.sessions.setVolume(session.id, volume))
+                }
+                onReload={() => void run(() => window.ccg.sessions.reload(session.id))}
+                onOpen={() => void run(() => window.ccg.sessions.open(session.id))}
+                onClose={() => {
+                  onSelect(session.id);
+                  void run(() => window.ccg.sessions.close(session.id));
+                }}
+                onRename={() => setDialog({ type: 'rename', id: session.id })}
+                onClear={() => setDialog({ type: 'clear', id: session.id })}
+                onDelete={() => setDialog({ type: 'delete', id: session.id })}
+              />
+            ))}
+          </div>
+        )}
+        {inspector && !expanded && !dashboard && active && (
+          <Inspector
+            session={active}
+            game={gameOf(active)}
+            activity={activity[active.id]}
+            samples={memory?.history[active.id] ?? []}
+            onReload={() => void run(() => window.ccg.sessions.reload(active.id))}
+            onToggleSound={() =>
+              void run(() => window.ccg.sessions.setMuted(active.id, !active.muted))
+            }
+            onFocus={() => {
+              onSelect(active.id);
+              setSingle(true);
+            }}
+            onPower={() => {
+              onSelect(active.id);
+              power([active.id], active.status === 'closed');
+            }}
+          />
+        )}
+      </div>
 
       {dialog?.type === 'rename' && target && (
         <RenameDialog session={target} onClose={closeDialog} />

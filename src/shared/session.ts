@@ -34,6 +34,9 @@ export interface MemoryUsage {
   /** Memória livre no computador inteiro. */
   /** null quando o sistema não informa um número confiável. */
   freeMb: number | null;
+  /** Uso de processador, em %, por sessão e do app inteiro. */
+  cpu: Record<string, number>;
+  totalCpu: number;
 }
 
 /** Retângulo da área de jogo, em pixels CSS da janela principal. */

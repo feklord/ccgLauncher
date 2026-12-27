@@ -1,6 +1,7 @@
 import { app, BrowserWindow, dialog, shell, type Tray } from 'electron';
 import { join } from 'node:path';
 import { IpcChannels } from '../shared/ipc';
+import { ActivityLog } from './activity-log';
 import { faviconFrom } from './favicon';
 import { applyAppTheme } from './app-theme';
 import { registerIpcHandlers } from './ipc';
@@ -11,7 +12,7 @@ import { releaseIdleMemory } from './memory-release';
 import { applyMemoryMode } from './memory-mode';
 import { showNotice } from './notifications';
 import { isAppUrl, isSafeExternalUrl } from './security';
-import { SessionManager } from './session-manager';
+import { SessionManager, type ManagerOptions } from './session-manager';
 import { SessionStore } from './session-store';
 import { SettingsStore } from './settings-store';
 import { watchShortcuts } from './shortcuts';
@@ -207,7 +208,10 @@ if (!app.requestSingleInstanceLock()) {
       const store = new SessionStore(join(dataDir, 'sessions.json'));
       const preferences = earlySettings ?? new SettingsStore(settingsFile);
       settings = preferences;
-      manager = new SessionManager(store, library, {
+      const activity = new ActivityLog(join(dataDir, 'activity.json'));
+      // Se o app for encerrado à força, perde no máximo um minuto de contagem.
+      setInterval(() => activity.flush(Date.now()), 60_000).unref();
+      const options: ManagerOptions = {
         onChange: (list) => {
           if (mainWindow && !mainWindow.isDestroyed()) {
             mainWindow.webContents.send(IpcChannels.sessionsChanged, list);
@@ -232,6 +236,17 @@ if (!app.requestSingleInstanceLock()) {
             })
             .catch((error: unknown) => log(`nao foi possivel salvar o icone: ${String(error)}`));
         },
+        recovered: (id, seconds) => {
+          if (!mainWindow || mainWindow.isDestroyed()) return;
+          mainWindow.webContents.send(IpcChannels.sessionsRecovered, { id, seconds });
+          const saved = store.get(id);
+          const game = library.list().find((g) => g.id === saved?.gameId);
+          if (!saved || !game?.notifications || mainWindow.isFocused()) return;
+          showNotice(`${saved.name} voltou sozinha`, `${game.name}: fora por ${seconds} s.`, () => {
+            showMainWindow();
+            mainWindow?.webContents.send(IpcChannels.sessionsReveal, id);
+          });
+        },
         needsAttention: (id, title, body) => {
           // Com a janela em uso, o aviso na própria tela basta.
           if (mainWindow?.isFocused()) return;
@@ -240,7 +255,8 @@ if (!app.requestSingleInstanceLock()) {
             mainWindow?.webContents.send(IpcChannels.sessionsReveal, id);
           });
         },
-      });
+      };
+      manager = new SessionManager(store, library, options, activity);
       manager.purgeDeleted();
       updates = createUpdates({
         log,
@@ -255,8 +271,16 @@ if (!app.requestSingleInstanceLock()) {
           flushed = true;
         },
       });
-      registerIpcHandlers(library, store, manager, settings, logDir, memoryMode, updates, (theme) =>
-        applyAppTheme(theme, mainWindow, tray, log, true),
+      registerIpcHandlers(
+        library,
+        store,
+        activity,
+        manager,
+        settings,
+        logDir,
+        memoryMode,
+        updates,
+        (theme) => applyAppTheme(theme, mainWindow, tray, log, true),
       );
     } catch (error) {
       dialog.showErrorBox(

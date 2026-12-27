@@ -50,6 +50,16 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: xvfb-run --auto-servernum npx playwright test --retries=1
+      - name: Capturas de tela para o manual
+        if: startsWith(github.ref, 'refs/heads/ci-')
+        run: |
+          sudo apt-get install -y imagemagick
+          CCG_SHOTS="$PWD/telas" xvfb-run --auto-servernum -s "-screen 0 1280x800x24" npx playwright test tests/e2e/shots.spec.ts
+      - uses: actions/upload-artifact@v4
+        if: startsWith(github.ref, 'refs/heads/ci-')
+        with:
+          name: telas
+          path: telas/*.png
       - run: npx electron-builder --linux --publish never
       - name: O AppImage não pode se passar por pacote do Arch
         run: |

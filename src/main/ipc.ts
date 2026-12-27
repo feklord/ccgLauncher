@@ -15,6 +15,7 @@ import { parseBounds } from '../shared/session';
 import type { MemoryMode } from '../shared/settings';
 import type { ThemeName } from '../shared/theme';
 import { pickIcon } from './icon';
+import type { ActivityLog } from './activity-log';
 import type { LibraryStore, SaveResult } from './library-store';
 import { restartApp } from './memory-mode';
 import { isAppUrl } from './security';
@@ -43,6 +44,7 @@ function handle<T>(
 export function registerIpcHandlers(
   library: LibraryStore,
   sessionStore: SessionStore,
+  activity: ActivityLog,
   sessions: SessionManager,
   settings: SettingsStore,
   logDir: string,
@@ -157,6 +159,8 @@ export function registerIpcHandlers(
   // Adiado para a resposta chegar à interface antes de a janela fechar.
   handle(IpcChannels.quit, () => void setImmediate(() => app.quit()));
   handle(IpcChannels.sessionsMemory, () => sessions.memory());
+  handle(IpcChannels.sessionsActivity, () => activity.snapshot(Date.now()));
+  handle(IpcChannels.sessionsThumbnail, (_event, id) => sessions.thumbnail(id));
   handle(IpcChannels.sessionsSetMuted, (_event, id, muted) => sessions.setMuted(id, muted));
   handle(IpcChannels.sessionsSetVolume, (_event, id, volume) => sessions.setVolume(id, volume));
   // Único canal atendido para páginas de jogo (pelo preload delas): devolve só um número.

@@ -190,7 +190,7 @@ test('renomear não troca o armazenamento da sessão', async () => {
   await win.getByRole('button', { name: 'Renomear Antigo' }).click();
   await win.getByLabel('Nome da sessão').fill('Novo');
   await win.getByRole('button', { name: 'Salvar' }).click();
-  await expect(win.getByRole('list', { name: 'Lista de sessões' })).toContainText('Novo');
+  await expect(accounts()).toContainText('Novo');
   expect(await idOf('Novo')).toBe(id);
   expect(await inGame(id, READ)).toEqual(saved('ana'));
 });
@@ -303,7 +303,7 @@ test('ao iniciar, reabre as sessões abertas e mostra a última usada', async ()
   await newSession('Reserva');
   await newSession('Fechada');
   await win.getByRole('button', { name: 'Fechar Fechada' }).click();
-  await win.getByRole('list', { name: 'Lista de sessões' }).getByText('Principal').click();
+  await accounts().getByText('Principal').click();
   await expect(win.locator('.panel.active strong')).toHaveText('Principal');
 
   await restart();
@@ -329,7 +329,7 @@ test('a configuração permite reabrir só a última sessão, ou nenhuma', async
   expect(await gameViews()).toBe(0);
 });
 
-test('expandir recolhe o menu, mantém as abas e é lembrado', async () => {
+test('expandir recolhe o menu, mostra as abas e é lembrado', async () => {
   await addGame();
   await newSession('Principal');
   const area = () => win.getByTestId('game-area').boundingBox();
@@ -339,7 +339,7 @@ test('expandir recolhe o menu, mantém as abas e é lembrado', async () => {
   await expect(win.getByRole('navigation')).toBeHidden();
   await expect(win.getByRole('list', { name: 'Lista de sessões' })).toBeVisible();
   const after = (await area())!;
-  // A barra lateral tem 64 px; a barra de abas continua.
+  // Sem a barra lateral e o painel da conta, o jogo fica bem mais largo.
   expect(after.width).toBeGreaterThan(before.width + 50);
   expect(after.height).toBeGreaterThanOrEqual(before.height);
 
@@ -383,7 +383,7 @@ test('a grade mostra quatro sessões sem sobrepor, e a quinta vai para outra pá
 
   await newSession('Cinco');
   await expect.poll(async () => (await shown()).length).toBe(1);
-  await win.getByRole('list', { name: 'Lista de sessões' }).getByText('Um').click();
+  await accounts().getByText('Um').click();
   await expect.poll(async () => (await shown()).length).toBe(4);
 
   await win.getByRole('button', { name: 'Ampliar Dois' }).click();
@@ -655,6 +655,7 @@ test('uma versão nova vira um botão no topo, em qualquer tela', async () => {
     .toEqual(['https://github.com/feklord/ccgLauncher/releases/latest']);
 });
 
+const accounts = () => win.getByRole('list', { name: 'Contas de Teste' });
 const tabList = () => win.getByRole('list', { name: 'Lista de sessões' });
 const tabNames = () => tabList().locator('.tab > span:not([class])').allInnerTexts();
 const current = () => tabList().locator('.tab[aria-current="true"]');
@@ -663,6 +664,7 @@ test('o × da aba fecha a sessão sem excluir, e arrastar muda a ordem de forma 
   await addGame();
   await newSession('Um');
   await newSession('Dois');
+  await win.getByRole('button', { name: 'Ver uma' }).click();
   await win.getByRole('button', { name: 'Fechar aba Dois' }).click();
   await expectStatuses(['ready', 'closed']);
   await expect(current()).toContainText('Um');
@@ -680,6 +682,7 @@ test('os atalhos de aba funcionam mesmo com o teclado dentro do jogo', async () 
   await newSession('Um');
   await newSession('Dois');
   const game = await idOf('Dois');
+  await win.getByRole('button', { name: 'Ver uma' }).click();
   // Tecla de verdade, entregue à página do jogo.
   const press = (keyCode: string) =>
     app.evaluate(
@@ -802,6 +805,7 @@ test('em janela estreita os nomes das abas continuam legíveis e clicáveis', as
   await addGame();
   const names = ['Um', 'Dois', 'Três', 'Quatro', 'Cinco', 'Seis', 'Sete'];
   for (const name of names) await newSession(name);
+  await win.getByRole('button', { name: 'Ver uma' }).click();
   const widths = await win.evaluate<number[]>(
     `[...document.querySelectorAll('.tab > span:not([class])')].map((e) => e.getBoundingClientRect().width)`,
   );
@@ -869,7 +873,7 @@ test('a grade pode mostrar duas sessões por tela', async () => {
   await win.getByLabel('Sessões por tela').selectOption('2');
   // A terceira está selecionada: fica sozinha na segunda página.
   await expect.poll(async () => (await shown()).length).toBe(1);
-  await win.getByRole('list', { name: 'Lista de sessões' }).getByText('Um').click();
+  await accounts().getByText('Um').click();
   await expect.poll(async () => (await shown()).length).toBe(2);
 });
 
@@ -899,7 +903,7 @@ test('minimizar tira da grade sem parar a sessão, e a aba traz de volta', async
   await win.getByRole('button', { name: 'Minimizar Principal' }).click();
   await expect.poll(async () => (await shown()).length).toBe(0);
   await expect(win.getByText('Todas as sessões estão minimizadas')).toBeVisible();
-  await win.getByRole('list', { name: 'Lista de sessões' }).getByText('Reserva').click();
+  await accounts().getByText('Reserva').click();
   await expect.poll(async () => (await shown()).length).toBe(1);
 });
 
@@ -966,4 +970,59 @@ test('silenciar vale por sessão, é lembrado, e há um botão para todas', asyn
   await expect.poll(() => isMuted(a)).toBe(true);
   await win.getByRole('button', { name: 'Ativar som de todas' }).click();
   await expect.poll(async () => [await isMuted(a), await isMuted(b)]).toEqual([false, false]);
+});
+
+test('o Painel mostra as contas com miniatura e volta para a escolhida', async () => {
+  await addGame();
+  await newSession('Principal');
+  await newSession('Reserva');
+  await win.getByRole('button', { name: 'Painel', exact: true }).click();
+  const board = win.getByRole('region', { name: 'Painel de Teste' });
+  await expect(board).toContainText('2/2 ligadas');
+  await expect.poll(async () => (await shown()).length).toBe(0);
+  await expect(board.locator('.card-shot > img:not(.game-icon)')).toHaveCount(2, {
+    timeout: 25_000,
+  });
+
+  await board.getByRole('button', { name: 'Desligar todas' }).click();
+  await expectStatuses(['closed', 'closed']);
+  await board.getByRole('button', { name: 'Ligar todas' }).click();
+  await expectStatuses(['ready', 'ready']);
+
+  await board.getByRole('button', { name: 'Ver Principal' }).click();
+  await expect(win.locator('.panel.active strong')).toHaveText('Principal');
+  await expect.poll(async () => (await shown()).length).toBe(2);
+});
+
+test('o painel da conta registra a queda e avisa quando ela volta sozinha', async () => {
+  await addGame();
+  await newSession('Principal');
+  const details = win.getByRole('complementary', { name: 'Detalhes da conta' });
+  await expect(details).toContainText('Nenhuma queda registrada.');
+  await crash(await idOf('Principal'));
+  await expect(details).toContainText('Caiu: a página travou');
+  await expect(win.getByRole('button', { name: /voltou sozinha/ })).toBeVisible({
+    timeout: 15_000,
+  });
+  await expect(details).toContainText(/Voltou sozinha em \d+ s/);
+
+  await details.getByRole('button', { name: 'Desligar' }).click();
+  await expectStatuses(['closed']);
+  await details.getByRole('button', { name: 'Ligar' }).click();
+  await expectStatuses(['ready']);
+
+  await win.getByRole('button', { name: 'Detalhes da conta' }).click();
+  await expect(details).toHaveCount(0);
+});
+
+test('a barra lateral lista as contas do jogo e cria uma nova', async () => {
+  await addGame();
+  await newSession('Principal');
+  await win.getByRole('button', { name: 'Biblioteca' }).click();
+  await win.getByRole('button', { name: 'Nova conta em Teste' }).click();
+  await win.getByLabel('Nome da nova sessão (opcional)').fill('Reserva');
+  await win.getByRole('button', { name: 'Nova sessão' }).click();
+  await expect(accounts()).toContainText('Reserva');
+  await win.getByRole('button', { name: 'Recolher contas de Teste' }).click();
+  await expect(accounts()).toHaveCount(0);
 });
