@@ -998,6 +998,8 @@ test('o painel da conta registra a queda e avisa quando ela volta sozinha', asyn
   await addGame();
   await newSession('Principal');
   const details = win.getByRole('complementary', { name: 'Detalhes da conta' });
+  // Na janela padrão dos testes o painel começa fechado.
+  await win.getByRole('button', { name: 'Detalhes da conta' }).click();
   await expect(details).toContainText('Nenhuma queda registrada.');
   await crash(await idOf('Principal'));
   await expect(details).toContainText('Caiu: a página travou');

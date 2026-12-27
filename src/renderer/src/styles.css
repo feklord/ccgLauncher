@@ -848,14 +848,20 @@ input:focus-visible {
   }
 }
 
-@container (max-width: 540px) {
+@container (max-width: 500px) {
   .panel-header .extra {
     display: none;
   }
 }
 
 @container (max-width: 400px) {
-  .panel-title .muted,
+  .panel-title .muted {
+    display: none;
+  }
+}
+
+/* O estado da conta só some quando nem os botões cabem com folga. */
+@container (max-width: 330px) {
   .panel-header .panel-status {
     display: none;
   }
@@ -1374,7 +1380,7 @@ input:focus-visible {
 /* ---------- Barra lateral larga, com as contas de cada jogo ---------- */
 
 .shell {
-  grid-template-columns: 216px minmax(0, 1fr);
+  grid-template-columns: 200px minmax(0, 1fr);
 }
 
 .shell.wide {

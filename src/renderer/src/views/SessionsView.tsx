@@ -51,7 +51,7 @@ interface Props {
 
 const INSPECTOR_KEY = 'ui.inspector';
 /** Em janelas menores que isto o painel da conta começa fechado, para não apertar os jogos. */
-const INSPECTOR_FROM = 1200;
+const INSPECTOR_FROM = 1500;
 
 type Dialog =
   | { type: 'rename' | 'delete' | 'clear'; id: string }

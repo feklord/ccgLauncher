@@ -68,6 +68,8 @@ test('capturas do manual', async () => {
   }
   await win.waitForTimeout(6000);
   await shot('sessoes');
+  await click('Detalhes da conta');
+  await shot('painel-da-conta');
   await click('Painel');
   await win.waitForTimeout(12_000);
   await shot('painel');
