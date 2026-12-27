@@ -1,6 +1,6 @@
 # Manual do ccgLauncher
 
-Vale para a versão **0.10.0**.
+Vale para a versão **0.11.0**.
 
 O ccgLauncher abre jogos idle e de navegador em um só app, com várias contas ao mesmo tempo.
 
@@ -9,6 +9,7 @@ O ccgLauncher abre jogos idle e de navegador em um só app, com várias contas a
 - [Conhecendo a tela](#conhecendo-a-tela)
 - [Biblioteca de jogos](#biblioteca-de-jogos)
 - [Sessões](#sessões)
+- [Painel e detalhes da conta](#painel-e-detalhes-da-conta)
 - [Abas e atalhos](#abas-e-atalhos)
 - [Botões de cada sessão](#botões-de-cada-sessão)
 - [Botões do topo](#botões-do-topo)
@@ -61,9 +62,11 @@ Para jogar com outra conta, crie outra sessão com o botão **+** ao lado das ab
 
 ![Quatro sessões em grade](img/sessoes.png)
 
-- **Barra da esquerda:** **Sessões**, **Biblioteca**, um atalho para cada jogo (a bolinha verde indica
-  que está rodando), **Novo jogo** (**+**) e **Configurações** (embaixo).
-- **Topo:** uma aba por sessão, como num navegador. Para mover a janela, arraste um espaço vazio do
+- **Barra da esquerda:** **Sessões**, **Biblioteca**, cada jogo com as suas contas (o número mostra
+  quantas estão ligadas), **Nova conta**, **Novo jogo** e **Configurações** (embaixo). Clique numa
+  conta para ir até ela; a seta ao lado do jogo recolhe a lista.
+- **Topo:** o nome do jogo e os botões. No modo de uma sessão por vez (**Ver uma**) ou com a barra
+  escondida aparecem as abas, como num navegador. Para mover a janela, arraste um espaço vazio do
   topo; dois cliques maximizam.
 - **Painéis:** cada sessão tem o seu, com uma barra de botões. Pare o mouse sobre um botão para ver o
   nome dele.
@@ -91,12 +94,56 @@ Cada sessão é como um navegador separado: tem login, cookies e cache próprios
 várias contas do mesmo jogo.
 
 - Sessões abertas continuam rodando enquanto o app estiver aberto, mesmo fora da tela.
-- A grade mostra 2, 4, 6 ou 9 sessões por tela. Clique numa aba para ir à página dela.
+- A grade mostra 2, 4, 6 ou 9 sessões por tela. Clique numa conta, na barra da esquerda, para ir à
+  página dela.
 - **Fechar** libera memória e mantém o login. **Excluir** apaga a sessão e os dados dela.
+
+## Painel e detalhes da conta
+
+Disponível a partir da versão 0.11.0.
+
+### Painel
+
+O botão **Painel**, no topo, troca as telas dos jogos por uma visão geral. Os jogos continuam
+rodando.
+
+![Painel com os totais e um cartão por conta](img/painel.png)
+
+- **Em cima:** contas ligadas, quantas precisam de atenção, tempo ligado hoje (somando as contas),
+  quedas de hoje, memória e processador.
+- **Um cartão por conta:** miniatura da tela, estado, tempo ligado hoje, memória, processador e
+  quedas. **Ver** leva até ela.
+- **Ligar todas** e **Desligar todas** valem para as contas de um jogo.
+
+As miniaturas ficam só na memória do computador enquanto o app está aberto; não são gravadas nem
+enviadas.
+
+### Detalhes da conta
+
+O botão **Detalhes da conta**, no topo, mostra à direita a conta escolhida. Em janelas com 1500 px
+de largura ou mais ele começa aberto.
+
+![Painel de detalhes ao lado da grade](img/painel-da-conta.png)
+
+- **Recarregar**, **Som**, **Focar** (só esta conta na tela) e **Desligar** / **Ligar**.
+- **Consumo:** memória e processador, com um gráfico dos últimos 2 minutos.
+- **Histórico desta conta:** quando caiu (o jogo não abriu ou a página travou) e quando voltou.
+
+### Quedas e tempo ligado
+
+- Quando uma conta cai e volta sem você fazer nada, aparece o aviso **voltou sozinha** na barra da
+  esquerda; com a janela em segundo plano, também o aviso do sistema (se as notificações do jogo
+  estiverem ligadas).
+- O tempo ligado e as quedas zeram a cada dia. O histórico guarda os últimos 20 registros por conta.
+- O app percebe quando a página não abre ou trava. Ele **não** percebe quando o jogo perde a conexão
+  com o servidor e a página continua aberta.
 
 ## Abas e atalhos
 
 Disponível a partir da versão 0.7.0.
+
+Da versão 0.11.0 em diante, as abas aparecem no modo **Ver uma** e com a barra da esquerda
+escondida (**Expandir jogo**). Os atalhos do teclado valem sempre.
 
 Com muitas abas numa janela pequena, role a faixa com a roda do mouse para ver as outras.
 
@@ -159,7 +206,9 @@ aparecer. O alto-falante continua silenciando.
 | **Grupos** (camadas)                 | Abre um conjunto de sessões num clique   |
 | Número em **MB**                     | Memória aproximada que o app está usando |
 | **Sessões por tela**                 | Tamanho da grade                         |
+| **Painel**                           | Visão geral de todas as contas           |
 | **Ver uma** / **Ver em grade**       | Alterna entre uma sessão e a grade       |
+| **Detalhes da conta**                | Mostra ou esconde o painel da direita    |
 | **Silenciar todas**                  | Tira ou devolve o som de todas           |
 | **Recarregar todas**                 | Recarrega todas as sessões abertas       |
 | **Expandir jogo** / **Mostrar menu** | Esconde ou mostra a barra da esquerda    |

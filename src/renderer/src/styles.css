@@ -848,7 +848,7 @@ input:focus-visible {
   }
 }
 
-@container (max-width: 500px) {
+@container (max-width: 560px) {
   .panel-header .extra {
     display: none;
   }
