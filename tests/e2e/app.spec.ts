@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { test, expect, _electron as electron, type ElectronApplication } from '@playwright/test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -32,7 +33,8 @@ test('a ponte do preload funciona via IPC', async () => {
   await win.getByRole('button', { name: 'Sobre' }).click();
   const info = win.getByTestId('app-info');
   await expect(info).toBeVisible();
-  await expect(info).toContainText('0.10.0');
+  const { version } = JSON.parse(readFileSync('package.json', 'utf8')) as { version: string };
+  await expect(info).toContainText(version);
 });
 
 test('o renderer não tem acesso ao Node', async () => {
